@@ -8,6 +8,8 @@ import { social } from './social.js';
 
 /** Time a room must stay still before its live picture starts. */
 const SETTLE_MS = 140;
+/** Past this part of a room, a swipe counts as meant. */
+const SWIPED = 0.08;
 
 /** The Home feed: swipe up and down between full-screen rooms. */
 export class Feed {
@@ -47,6 +49,7 @@ export class Feed {
 
   setMode(mode) {
     clearTimeout(this.settle);
+    this.settling = false;
     this.room?.leave();
     this.stage?.hold(true);
     this.places[this.mode] = this.index;
@@ -82,9 +85,13 @@ export class Feed {
   measure() {
     const height = this.element.clientHeight;
     if (!height || (this.composer.isOpen && height < this.height)) return;
+    // Android's bars can slide away in the middle of a swipe. Finish that swipe
+    // rather than jump back to the room the viewer was leaving.
+    const moved = this.settling && this.height ? this.scroller.scrollTop / this.height - this.index : 0;
+    const rooms = Math.abs(moved) < SWIPED ? 0 : Math.sign(moved) * Math.max(1, Math.round(Math.abs(moved)));
     this.height = height;
     this.element.style.setProperty('--room', `${height}px`);
-    this.scroller.scrollTop = this.index * height;
+    this.scroller.scrollTop = (this.index + rooms) * height;
     this.stage?.resize(this.element.clientWidth, height);
   }
 
@@ -98,7 +105,9 @@ export class Feed {
     if (!this.running || !this.room) return;
     this.stage?.hold(true);
     clearTimeout(this.settle);
+    this.settling = true;
     this.settle = setTimeout(() => {
+      this.settling = false;
       const index = Math.max(0, Math.min(this.views.length - 1, Math.round(this.scroller.scrollTop / this.height)));
       if (index !== this.index) {
         this.room.leave();

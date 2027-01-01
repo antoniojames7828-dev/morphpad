@@ -75,6 +75,16 @@ say(`on top: ${execSync('adb shell dumpsys window | grep mCurrentFocus').toStrin
 await until('swiped to the second room', "Math.round(document.querySelector('.feed-rooms').scrollTop / document.querySelector('.room').offsetHeight) === 1", 60);
 await until('the second room is live', "!!document.querySelectorAll('.room')[1].querySelector('canvas.is-live')");
 execSync('adb exec-out screencap -p > shots/3-second-room.png');
+// The phone's height changes in the middle of a swipe, as when its bars slide
+// away. The feed must still finish the swipe.
+await evaluate("document.querySelector('.feed-rooms').scrollTo({ top: document.querySelector('.room').offsetHeight * 1.5 })");
+execSync('adb shell wm size 720x1500');
+await wait(6000);
+const landed = await room();
+execSync('adb shell wm size 720x1560');
+await wait(4000);
+say(`a height change during a swipe: room ${landed + 1}, then ${await room() + 1}`);
+if (landed !== 2 || await room() !== 2) throw new Error('The feed jumped back during a swipe');
 await tap('.tabs [data-tab=inbox]');
 await until('the inbox is open', "document.querySelectorAll('.inbox-row').length === 8", 30);
 await wait(1500);
