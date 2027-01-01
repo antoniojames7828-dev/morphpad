@@ -3,14 +3,15 @@ import { GAMES } from '../games/index.js';
 import { settingsForm } from './settingsForm.js';
 import { TAB_ICONS } from './icons.js';
 import { Feed } from '../feed/Feed.js';
-import { PREVIEW_ROOMS } from '../feed/previewRooms.js';
+import { Inbox } from '../inbox/Inbox.js';
+import { InboxScreen } from '../inbox/InboxScreen.js';
 import { social } from '../feed/social.js';
 
 const TABS = [
   { id: 'home', label: 'Home' },
   { id: 'games', label: 'Games' },
   { id: 'live', label: 'Go Live' },
-  { id: 'following', label: 'Following' },
+  { id: 'inbox', label: 'Inbox' },
   { id: 'profile', label: 'Profile' },
 ];
 
@@ -24,28 +25,40 @@ export class Shell {
     this.tab = 'home';
     this.runner = null;
     this.feed = new Feed();
+    this.inboxData = new Inbox();
+    this.inboxScreen = new InboxScreen(this.inboxData, { onChatting: (on) => root.classList.toggle('is-chatting', on) });
     root.innerHTML = `<main class="screen"></main><nav class="tabs" aria-label="Main">${TABS.map((tab) => `
       <button data-tab="${tab.id}">${TAB_ICONS[tab.id]}<span>${tab.label}</span></button>`).join('')}</nav>`;
     this.screen = root.querySelector('.screen');
     root.addEventListener('click', (event) => {
-      const target = event.target.closest('[data-tab], [data-play], [data-unfollow], [data-unblock]');
+      const target = event.target.closest('button[data-tab], [data-play], [data-unblock]');
       if (!target) return;
       if (target.dataset.tab) this.open(target.dataset.tab);
       else if (target.dataset.play) this.play(target.dataset.play);
-      else if (target.dataset.unfollow) {
-        social.toggleFollow(target.dataset.unfollow);
-        this.following();
-      } else {
+      else {
         social.unblock(target.dataset.unblock);
         this.profile();
+        this.countInbox();
       }
     });
+    this.inboxData.addEventListener('change', () => this.countInbox());
+    this.countInbox();
     this.open('home');
+  }
+
+  /** The red number on the Inbox tab. */
+  countInbox() {
+    const button = this.root.querySelector('.tabs [data-tab=inbox]');
+    button.querySelector('.tab-count')?.remove();
+    const { unread } = this.inboxData;
+    button.setAttribute('aria-label', unread ? `Inbox, ${unread} unread` : 'Inbox');
+    if (unread) button.insertAdjacentHTML('beforeend', `<span class="tab-count">${unread > 99 ? '99+' : unread}</span>`);
   }
 
   open(tab) {
     if (tab === 'home' && this.feed.running) return;
     if (this.tab === 'home') this.feed.stop();
+    if (this.tab === 'inbox') this.inboxScreen.stop();
     this.tab = tab;
     for (const button of this.root.querySelectorAll('.tabs [data-tab]')) {
       if (button.dataset.tab === tab) button.setAttribute('aria-current', 'page');
@@ -71,17 +84,8 @@ export class Shell {
     this.screen.innerHTML = message('Going live comes later', 'You will start a room here and choose who joins your game.');
   }
 
-  following() {
-    const rooms = PREVIEW_ROOMS.filter((room) => social.isFollowing(room.id));
-    if (rooms.length === 0) {
-      this.screen.innerHTML = message('You follow nobody yet', 'Tap Follow in a room and the host appears here.');
-      return;
-    }
-    this.screen.innerHTML = `<h1 class="title">Following</h1>
-      <p class="note">These are preview hosts, saved on this phone only.</p><div class="follow-list">${rooms.map((room) => `
-      <div class="follow-row"><span class="room-face" style="background:${room.color}">${room.host.split(' ').map((word) => word[0]).join('')}</span>
-        <span><b>${room.host}</b><small>${room.game}</small></span>
-        <button class="button button-quiet" data-unfollow="${room.id}">Unfollow</button></div>`).join('')}</div>`;
+  inbox() {
+    this.inboxScreen.start(this.screen);
   }
 
   profile() {
@@ -108,7 +112,8 @@ export class Shell {
   /** @returns {boolean} false when there is nothing left to go back to */
   back() {
     if (this.runner) this.runner.back();
-    else if (this.feed.back()) return true;
+    else if (this.tab === 'home' && this.feed.back()) return true;
+    else if (this.tab === 'inbox' && this.inboxScreen.back()) return true;
     else if (this.tab !== 'home') this.open('home');
     else return false;
     return true;

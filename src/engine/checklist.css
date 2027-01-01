@@ -1,17 +1,11 @@
-.checks { font-size: max(10.5px, calc(var(--u) * 2.6)); line-height: 1.4; pointer-events: none; }
+.checks { font-size: max(10px, calc(var(--u) * 2.3)); line-height: 1.32; pointer-events: none; }
 .checks-toggle {
-  position: absolute;
-  top: var(--safe-top);
-  left: calc(var(--safe-left) + max(124px, var(--u) * 29) + 50px);
+  right: calc(var(--safe-right) + var(--u) * 24 + 58px);
   display: flex;
   align-items: center;
   gap: 5px;
-  height: 44px;
   padding: 0 9px;
-  border: 1px solid rgb(255 255 255 / .2);
-  border-radius: 6px;
-  color: #f4f4f2;
-  background: var(--glass);
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   pointer-events: auto;
@@ -20,16 +14,16 @@
 .checks-body {
   display: none;
   position: absolute;
-  top: calc(var(--safe-top) + 50px);
-  left: calc(var(--safe-left) + max(124px, var(--u) * 29));
-  width: 184px;
-  padding: 6px 9px;
+  top: calc(var(--safe-top) + 70px);
+  right: calc(var(--safe-right) + max(var(--u) * 33, 112px));
+  width: 208px;
+  padding: 4px 8px;
   border: 1px solid rgb(255 255 255 / .16);
   background: rgb(26 29 32 / .66);
 }
 .is-open .checks-body { display: block; }
 .checks-together { font-weight: 700; }
-.checks-list { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 2px 0; color: #c3c7c7; }
+.checks-list { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 1px 0; color: #c3c7c7; }
 .checks .is-done { color: #7be277; }
 .checks .is-done::before { content: "✓ "; }
 .checks-numbers { color: #c3c7c7; font-variant-numeric: tabular-nums; }

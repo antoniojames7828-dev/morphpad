@@ -1,0 +1,50 @@
+.screen[data-tab="inbox"] { padding: 0; overflow: hidden; }
+.inbox { height: 100%; display: flex; flex-direction: column; overflow-y: auto; }
+.inbox-bar { position: sticky; top: 0; z-index: 1; flex: none; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: calc(env(safe-area-inset-top) + 56px); padding: env(safe-area-inset-top) 56px 0; background: var(--ink); }
+.inbox-bar h1 { margin: 0; font-size: 19px; }
+.bar-button { width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; }
+.bar-button svg { width: 25px; height: 25px; }
+.inbox-bar > .bar-button:first-child { position: absolute; left: 4px; bottom: 4px; }
+.preview-chip { padding: 2px 8px; border-radius: 6px; background: #ffb454; color: #2b1a00; font-size: 12.5px; font-weight: 700; }
+
+.friends { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 12px; scrollbar-width: none; }
+.friends::-webkit-scrollbar { display: none; }
+.friend { flex: none; width: 74px; display: grid; justify-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--text); font-size: 13px; }
+.friend .face { width: 62px; height: 62px; font-size: 24px; }
+
+.inbox-list { padding: 0 0 20px; }
+.inbox-heading { margin: 14px 16px 6px; font-size: 16px; }
+.inbox-row { width: 100%; display: flex; align-items: center; gap: 13px; min-height: 74px; padding: 9px 16px; border: 0; background: none; color: inherit; text-align: left; }
+button.inbox-row:active { background: var(--raised); }
+.row-icon, .row-face { flex: none; width: 52px; height: 52px; border-radius: 50%; font-size: 20px; }
+.row-icon { display: grid; place-items: center; color: #fff; }
+.row-icon svg { width: 26px; height: 26px; }
+.row-words { flex: 1; min-width: 0; display: grid; gap: 1px; line-height: 1.35; }
+.row-words b { font-weight: 600; }
+.row-text { overflow: hidden; color: var(--soft); font-size: 14.5px; text-overflow: ellipsis; white-space: nowrap; }
+.is-unread .row-text { color: var(--text); }
+.inbox-row small { color: var(--soft); font-size: 13px; }
+.count { min-width: 21px; height: 21px; padding: 0 6px; border-radius: 11px; background: #ff3b5c; color: #fff; font-size: 12.5px; font-weight: 700; line-height: 21px; text-align: center; font-variant-numeric: tabular-nums; }
+.inbox-note { margin: 10px 16px; color: var(--soft); }
+.notice-text { font-size: 15px; }
+.notice-actions { flex: none; display: grid; gap: 6px; }
+.notice-answer { color: var(--soft); font-size: 14px; }
+.small-button { min-width: 88px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--line); color: var(--text); font-size: 14.5px; font-weight: 600; }
+.small-button.is-main { background: var(--cyan); color: #06202b; }
+
+/* The chat screen uses the whole height, so the tabs step aside. */
+#app.is-chatting .tabs { display: none; }
+.chat-bar { justify-content: flex-start; padding-right: 4px; border-bottom: 1px solid var(--line); }
+.chat-face { width: 38px; height: 38px; font-size: 16px; }
+.chat-who { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+.chat-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-who small { color: #ffb454; font-size: 12.5px; }
+.chat-messages { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding: 16px 14px; overscroll-behavior: contain; }
+.chat-messages::before { content: ""; margin-top: auto; }
+.bubble { align-self: flex-start; max-width: 78%; margin: 0; padding: 9px 14px; border-radius: 19px; background: var(--raised); overflow-wrap: anywhere; line-height: 1.4; }
+.bubble.is-me { align-self: flex-end; background: #0b7f92; }
+.chat-foot { flex: none; }
+.chat-foot > .button { display: block; margin: 0 auto calc(18px + env(safe-area-inset-bottom)); }
+.chat-locked { max-width: 34ch; margin: 14px auto; color: var(--soft); text-align: center; }
+
+.tab-count { position: absolute; top: 5px; left: calc(50% + 4px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ff3b5c; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-shadow: none; font-variant-numeric: tabular-nums; }

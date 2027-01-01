@@ -15,7 +15,7 @@ export class Minimap {
   }
 
   /** @param {{x:number,z:number,heading:number,walls:Array,dots:Array}} map */
-  draw({ x, z, heading, walls = [], dots = [] }) {
+  draw({ x, z, heading, walls = [], dots = [], road = null }) {
     const { context: c, size, ratio } = this;
     if (!size) return;
     const half = size / 2;
@@ -32,6 +32,15 @@ export class Minimap {
     c.rotate((-heading * Math.PI) / 180);
     c.scale(scale, scale);
     c.translate(-x, -z);
+    if (road) {
+      c.strokeStyle = 'rgba(205, 210, 212, .5)';
+      c.lineWidth = road.width;
+      c.lineJoin = 'round';
+      c.beginPath();
+      for (const [px, pz] of road.points) c.lineTo(px, pz);
+      c.closePath();
+      c.stroke();
+    }
     c.fillStyle = 'rgba(205, 210, 212, .34)';
     for (const wall of walls) c.fillRect(wall.x - wall.w / 2, wall.z - wall.d / 2, wall.w, wall.d);
     for (const dot of dots) {

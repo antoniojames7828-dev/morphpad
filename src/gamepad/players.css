@@ -1,0 +1,38 @@
+.players {
+  position: absolute;
+  top: var(--safe-top);
+  left: var(--safe-left);
+  pointer-events: none;
+}
+.players * { pointer-events: none; }
+.players.is-hidden { display: none; }
+.players-grid { display: grid; grid-template-columns: repeat(5, 37px); gap: 3px 1px; }
+.player { display: grid; justify-items: center; gap: 1px; }
+.player-face {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  opacity: .5;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .35);
+  transition: opacity .15s, box-shadow .15s;
+}
+.player.is-talking .player-face {
+  opacity: calc(.75 + var(--level) * .25);
+  box-shadow: 0 0 0 1.5px #0aff7e, 0 0 calc(var(--level) * 9px) #0aff7e;
+}
+.player.is-out .player-face { opacity: .34; filter: grayscale(1) brightness(.8); }
+.player-name {
+  width: 100%;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 8.5px;
+  line-height: 10px;
+  font-weight: 600;
+  opacity: .9;
+  text-shadow: 0 1px 2px #000;
+  transition: opacity .8s;
+}
+.is-quiet .player-name { opacity: 0; }
+.players-note { margin: 1px 0 0 4px; color: #ffb454; font-size: 9px; line-height: 10px; font-weight: 700; opacity: .85; text-shadow: 0 1px 2px #000; }

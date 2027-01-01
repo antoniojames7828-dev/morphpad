@@ -1,10 +1,11 @@
 export const CONTROLLER_TEST = {
   id: 'controller-test',
   name: 'Controller test',
-  version: '1.1.0',
+  version: '1.2.0',
   orientation: 'landscape',
-  maxPlayers: 1,
+  maxPlayers: 10,
   controls: 'shooter',
+  samplePlayers: true,
   description: 'Try every button in a rain-soaked ruin',
   cover: `<svg viewBox="0 0 320 150" aria-hidden="true"><defs><linearGradient id="ct-sky" x2="0" y2="1"><stop stop-color="#4b5861"/><stop offset="1" stop-color="#93a0a7"/></linearGradient></defs>
     <rect width="320" height="150" fill="url(#ct-sky)"/><path d="M30 104V58h10v-9h22v16h10v39zM112 104V40h12v-8h20v14h11v58zM196 104V60h24V49h14v55z" fill="#66737b"/>

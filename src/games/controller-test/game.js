@@ -1,12 +1,18 @@
 import * as THREE from 'three';
 import { Weapon, MODE_LABELS } from './Weapon.js';
-import { Checklist } from './Checklist.js';
+import { Checklist, shooterTogether } from '../../engine/Checklist.js';
+import { disposeScene } from '../../engine/dispose.js';
 import { pushOut, groundUnder } from './physics.js';
 import { BOXES } from './map.js';
 import { buildRuin } from './ruin.js';
 import { buildWeapons } from './weaponModels.js';
 import { Effects } from './effects.js';
 
+const CHECKS = [
+  ['move', 'Move'], ['look', 'Look'], ['run', 'Run'], ['fire', 'Fire'], ['aim', 'Aim'],
+  ['jump', 'Jump'], ['crouch', 'Crouch'], ['kneel', 'Kneel'], ['stand', 'Stand'], ['reload', 'Reload'],
+  ['mode', 'Fire mode'], ['grenade', 'Grenade'], ['swap', 'Swap'],
+];
 const BODY_RADIUS = 0.4;
 const EYE = { stand: 1.68, crouch: 1.15, kneel: 0.9 };
 const SPEED = { stand: 4.6, crouch: 2.4, kneel: 1.5 };
@@ -68,7 +74,7 @@ class ControllerTest {
     this.buildPools();
     this.slowSeconds = 0;
     this.simple = false;
-    this.checklist = new Checklist();
+    this.checklist = new Checklist({ checks: CHECKS, label: 'Move, look and fire together', together: shooterTogether() });
     overlay.append(this.checklist.element);
   }
 
@@ -404,21 +410,13 @@ class ControllerTest {
       aiming: this.aim > 0.5,
       viewers: null,
       signal: fps ? `${Math.round(fps)} FPS` : '',
-      squad: [{ id: 'me', name: 'You', level: null }],
       micNote: 'SQUAD CHAT:\nOFF',
     };
   }
 
   destroy() {
     this.checklist.element.remove();
-    this.scene.traverse((object) => {
-      object.geometry?.dispose();
-      if (object.material) {
-        for (const name of ['map', 'normalMap', 'roughnessMap']) object.material[name]?.dispose();
-        object.material.dispose();
-      }
-      if (object.isInstancedMesh) object.dispose();
-    });
+    disposeScene(this.scene);
     this.world.sky.environment.dispose();
     this.renderer.dispose();
   }

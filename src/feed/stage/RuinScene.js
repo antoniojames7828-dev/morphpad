@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { buildRuin } from '../../games/controller-test/ruin.js';
 import { buildWeapons } from '../../games/controller-test/weaponModels.js';
 import { Effects } from '../../games/controller-test/effects.js';
-import { disposeScene } from './dispose.js';
+import { disposeScene } from '../../engine/dispose.js';
 
 const ROUTES = {
   1: [[-1, 9], [0, 3.6], [-3, 0], [-4, -6], [2, -8], [5, -4.5], [5.7, 0.8], [4.6, 3.1], [1, 3.9], [1.5, 9]],

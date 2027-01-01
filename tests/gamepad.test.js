@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TouchRouter } from '../src/gamepad/TouchRouter.js';
 import { stickVector, knobOffset } from '../src/gamepad/stick.js';
 import { headingDelta } from '../src/gamepad/Compass.js';
-import { SHOOTER_BUTTONS } from '../src/gamepad/layout.js';
+import { SHOOTER_BUTTONS, CAR_BUTTONS } from '../src/gamepad/layout.js';
 
 const router = () => new TouchRouter({ stickRadius: 50, aimButtons: ['fire', 'aim'] });
 
@@ -114,8 +114,8 @@ describe('stick', () => {
 
 describe('layout', () => {
   it('no two buttons overlap', () => {
-    for (const a of SHOOTER_BUTTONS) {
-      for (const b of SHOOTER_BUTTONS) {
+    for (const buttons of [SHOOTER_BUTTONS, CAR_BUTTONS]) for (const a of buttons) {
+      for (const b of buttons) {
         if (a === b || a.side !== b.side) continue;
         expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.id} and ${b.id}`).toBeGreaterThan((a.size + b.size) / 2);
       }

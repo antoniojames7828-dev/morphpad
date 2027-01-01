@@ -67,7 +67,11 @@ say(`after the swipe: ${await evaluate("document.querySelector('.feed-rooms').sc
 await until('swiped to the second room', "Math.round(document.querySelector('.feed-rooms').scrollTop / document.querySelector('.room').offsetHeight) === 1", 60);
 await until('the second room is live', "!!document.querySelectorAll('.room')[1].querySelector('canvas.is-live')");
 execSync('adb exec-out screencap -p > shots/3-second-room.png');
-await tap('[data-tab=games]');
+await tap('.tabs [data-tab=inbox]');
+await until('the inbox is open', "document.querySelectorAll('.inbox-row').length === 8", 30);
+await wait(1500);
+execSync('adb exec-out screencap -p > shots/6-inbox.png');
+await tap('.tabs [data-tab=games]');
 await wait(1500);
 await evaluate("document.querySelector('[data-play=controller-test]').click()");
 say('opened the controller test');
@@ -111,4 +115,21 @@ const result = await evaluate(`({
 console.log(result);
 if (!result.native) throw new Error('The full screen plugin is missing');
 if (!result.done.includes('Move, look and fire together')) throw new Error('Moving, looking and firing together did not work');
+await evaluate("document.querySelector('.gp-menu').click(), document.querySelector('[data-do=exit]').click()");
+await wait(3000);
+await evaluate("document.querySelector('[data-play=car-test]').click()");
+await until('the car test is running', "innerWidth > innerHeight && !!document.querySelector('.car-speed') && !document.querySelector('.game-message') && document.querySelectorAll('.player').length === 10");
+const gas = await middle('.gp-gas');
+await finger('touchStart', ...gas);
+await until('the car drives', "Number(document.querySelector('.car-speed b').textContent) > 30", 120);
+execSync('adb exec-out screencap -p > shots/7-car.png');
+await finger('touchEnd');
+// Tilt, through the phone's own motion sensor: turned 25 degrees clockwise.
+await evaluate("document.querySelector('.gp-menu').click(), document.querySelector('.choice input[value=tilt]').click(), document.querySelector('[data-do=resume]').click()");
+const wheel = () => evaluate("parseFloat(document.querySelector('.car-wheel u').style.left) || 50");
+for (const [side, y, right] of [['right', 4.1, true], ['left', -4.1, false]]) {
+  execSync(`adb emu sensor set acceleration 8.9:${y}:0`);
+  await until(`tilting ${side} steers ${side}`, `(() => { const at = parseFloat(document.querySelector('.car-wheel u').style.left) || 50; return ${right ? 'at > 65' : 'at < 35'}; })()`, 60);
+}
+say(`screen angle ${await evaluate('screen.orientation.angle')}, wheel at ${await wheel()}%`);
 socket.close();

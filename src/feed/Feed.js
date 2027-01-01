@@ -4,6 +4,7 @@ import { PREVIEW_ROOMS } from './previewRooms.js';
 import { RoomView } from './RoomView.js';
 import { Composer } from './Composer.js';
 import { closeSheet } from './Sheet.js';
+import { social } from './social.js';
 
 /** Time a room must stay still before its live picture starts. */
 const SETTLE_MS = 140;
@@ -16,15 +17,42 @@ export class Feed {
     this.composer = new Composer();
     this.element = document.createElement('div');
     this.element.className = 'feed';
-    this.element.innerHTML = `<div class="feed-rooms" tabindex="-1"></div><div class="feed-brand">${LOGO}</div>`;
+    this.element.innerHTML = `<div class="feed-rooms" tabindex="-1"></div>
+      <div class="feed-empty" hidden><h1>No rooms here yet</h1><p>Follow a host in For you, and their rooms show up here.</p><button class="button">Go to For you</button></div>
+      <div class="feed-top"><div class="feed-brand">${LOGO}</div>
+        <div class="feed-modes" role="tablist"><button role="tab" data-mode="following">Following</button><button role="tab" data-mode="all">For you</button></div></div>`;
     this.scroller = this.element.firstElementChild;
-    this.views = rooms.map((room) => new RoomView(room, { onCompose: (view) => this.composer.open(view) }));
-    this.scroller.append(...this.views.map((view) => view.element));
+    this.empty = this.element.querySelector('.feed-empty');
+    this.empty.querySelector('button').addEventListener('click', () => this.setMode('all'));
+    for (const button of this.element.querySelectorAll('[data-mode]')) button.addEventListener('click', () => this.setMode(button.dataset.mode));
+    this.everyRoom = rooms.map((room) => new RoomView(room, { onCompose: (view) => this.composer.open(view) }));
+    this.places = { all: 0, following: 0 };
+    this.choose('all');
     this.element.append(this.composer.element);
     this.scroller.addEventListener('scroll', () => this.scrolled(), { passive: true });
     this.observer = new ResizeObserver(() => this.measure());
     this.onVisibility = () => this.updateLive();
     document.addEventListener('visibilitychange', this.onVisibility);
+  }
+
+  /** Fills the feed with every room, or only the rooms of people you follow. */
+  choose(mode) {
+    this.mode = mode;
+    this.views = mode === 'all' ? this.everyRoom : this.everyRoom.filter((view) => social.isFollowing(view.room.id));
+    this.index = Math.max(0, Math.min(this.views.length - 1, this.places[mode]));
+    this.scroller.replaceChildren(...this.views.map((view) => view.element));
+    this.empty.hidden = this.views.length > 0;
+    for (const button of this.element.querySelectorAll('[data-mode]')) button.setAttribute('aria-selected', button.dataset.mode === mode);
+  }
+
+  setMode(mode) {
+    clearTimeout(this.settle);
+    this.room?.leave();
+    this.stage?.hold(true);
+    this.places[this.mode] = this.index;
+    this.choose(mode);
+    this.measure();
+    this.updateLive();
   }
 
   get room() {
@@ -34,6 +62,8 @@ export class Feed {
   /** Shows the feed inside `parent` and starts the current room. */
   start(parent) {
     parent.replaceChildren(this.element);
+    // Who you follow may have changed in the Inbox.
+    if (this.mode === 'following') this.choose('following');
     this.observer.observe(this.element);
     this.running = true;
     this.measure();
@@ -59,7 +89,7 @@ export class Feed {
   }
 
   scrolled() {
-    if (!this.running) return;
+    if (!this.running || !this.room) return;
     this.stage?.hold(true);
     clearTimeout(this.settle);
     this.settle = setTimeout(() => {
@@ -75,8 +105,8 @@ export class Feed {
   /** One room at most is alive: the one on screen, while the app is open. */
   updateLive() {
     const live = this.running && !document.hidden;
-    if (!live) {
-      this.room.leave();
+    if (!live || !this.room) {
+      this.room?.leave();
       this.stage?.hold(true);
       return;
     }
@@ -94,7 +124,7 @@ export class Feed {
     const { stagePromise } = this;
     try {
       const stage = await stagePromise;
-      if (view !== this.room || !this.running || document.hidden || stagePromise !== this.stagePromise) return;
+      if (view !== this.room || !view || !this.running || document.hidden || stagePromise !== this.stagePromise) return;
       stage.resize(this.element.clientWidth, this.height);
       await stage.show(view.room.scene, view.stage);
     } catch {

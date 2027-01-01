@@ -13,24 +13,31 @@ The app shell and gamepad are written: read `README.md` and `docs/ADDING_A_GAME.
 Work in the order under **Build order**, one step at a time. After each step, tell me in plain English what to test on my phone, then wait.
 
 ## Design references
-- `docs/screens/`: the screen designs to follow (feed and chat, host control, games, gamepad). Names and numbers in them are examples.
+- `docs/screens/`: the screen designs to follow (feed and chat, host control, games, gamepad, squad). Names and numbers in them are examples. Not in the repository yet: I still have to add them. Until then follow the written descriptions.
 - `docs/brand.png`: logo and app icon.
 - `docs/mockup.png`: layout ideas for the TV mode. It says "CloudPlay"; the name is **MorphPad**.
 - Colors: dark slate `#0F172A`, cyan `#06B6D4`, emerald `#10B981`.
 
 ## Main screen (phone, portrait)
 - Full-screen vertical feed of live rooms; swipe up or down to change room.
-- Overlay: host name and `Follow`, viewer count, `Like` (double-tap too), `Chat`, `Share`, `Join co-op`.
+- Top of the feed: `Following` and `For you`. Following shows only the rooms of people you follow.
+- Overlay: host photo, name and `Follow`, viewer count, `Like` (double-tap too), `Chat`, `Share`, `Request to join`. Chat lines show a small round photo with the name above the message.
 - The game fills the whole screen. Chat floats over it, see-through, with no solid panel; older messages fade. Floating like and emoji animations.
 - Holding a message opens report, block and (host only) remove.
-- Tabs: `Home` (feed), `Games`, `Go Live`, `Following`, `Profile`.
+- Tabs: `Home` (feed), `Games`, `Go Live`, `Inbox`, `Profile`.
 - Games switch to full screen (landscape if the game needs it) with touch controls.
+
+## Inbox
+Laid out like TikTok's inbox, with our own branding.
+- Notifications: followers, likes, join requests, invites and app news.
+- Private chats: conversation list, unread counts, chat screen, report and block.
+- Only people who follow each other can message. The server must enforce this too, and stop it at once after an unfollow or a block.
 
 ## Social features
 - Accounts and profiles; follow and unfollow; follower counts.
 - Likes and live chat per room.
 - Share a room with the Android share sheet; the link opens that room.
-- Co-op squads of up to 4 with peer-to-peer voice.
+- Games with up to 10 players, with voice. Each game sets its own maximum. How voice works is decided before the server step.
 - All counts are real. No fake viewers or demo streamers in the release build.
 
 ## Who can join, and solo play
@@ -45,18 +52,33 @@ Do **not** stream video in the first version. The host's device sends compact ga
 ## Adding new games (important)
 Games live **in the cloud and run on the phone**. I upload a game to my server and it appears in the app without a Google Play update. No video streaming of games.
 
-- Each game is a folder with a manifest (id, name, version, icon, orientation, max players, controls) and a JavaScript module with one shared interface: create, frame with input, send state, render as spectator, destroy. This extends the interface in `docs/ADDING_A_GAME.md`; keep that file up to date.
+- Each game is a folder with a manifest (id, name, version, icon, orientation, max players up to 10, the controller it needs) and a JavaScript module with one shared interface: create, frame with input, send state, render as spectator, destroy. This extends the interface in `docs/ADDING_A_GAME.md`; keep that file up to date.
 - The app reads a game list from the server, downloads a game on first play, keeps it on the phone and updates it when the version changes. A downloaded game can be played solo offline.
 - Only my own games. Load them over HTTPS from my server only, and check each file against a signature before running it.
 - A downloaded game gets no more access to the phone than the game interface gives it.
 - Adding a game must not require editing the app.
 - Stay within Google Play's rules on downloaded code: web content only, and never use a download to change what the app is.
 
-## Gamepad (shooter)
+## Controllers
+Each game says which controller it needs (`controls` in its manifest) and the app switches by itself. An app that does not know a controller asks the player to update.
+
+### Players on screen (every game)
+- Up to 10 players; each game sets its own maximum.
+- Very small, see-through round photos with small names, in two rows of five in the top left.
+- They never cover the middle, the crosshair or any control, and never block touches. No pop-ups or sounds.
+- Names fade after a few seconds. A circle gets brighter while that player talks and turns grey if they are out.
+- The pause menu can hide the rows. Players without a photo show their first letter.
+
+### Car
+- Steering by buttons or by tilting the phone, chosen in settings.
+- Gas, brake and reverse (one pedal: it brakes, then reverses), drift, boost, camera and horn.
+- Sliding the thumb from Gas onto Drift or Boost holds both.
+
+### Shooter
 Follow `docs/gamepad.png` for layout and mood. It is concept art: match the HUD and controls; keep the 3D as realistic as performance allows.
-- Left: movement stick, stand and kneel buttons, squad voice panel with waveforms, live viewer badge.
+- Left: movement stick, stand and kneel buttons. The players on screen replace the squad voice panel.
 - Right: fire (largest), aim down sights, crouch, jump, fire mode, reload, grenade, swap weapon.
-- Top: compass with objective and ping; minimap top right. Bottom right: ammo and health.
+- Top: compass with objective and ping; minimap top right, with pause and the live viewer badge beside it. Bottom right: ammo and health.
 - Drag on the free right side of the screen to look around.
 
 ## Games at launch
@@ -84,13 +106,14 @@ The phone pairs with a TV or laptop by 4-digit code and acts as the controller (
 
 ## Build order
 1. Android app shell and the gamepad, with a controller test screen. **Done.** Tested on my phone: controls work, about 49-63 FPS in light mode.
-2. The Home feed screen: full-screen live rooms to swipe, see-through floating chat, Follow, Like, Share and Request to Join. It uses sample rooms clearly labelled "Preview". **Written.** Wait for my approval before starting step 3.
-3. Server and accounts, so follows, likes and chat are real between phones. Remove the preview rooms from the release build. Ask me before anything that costs money.
-4. Loading games from the cloud, proved with one tiny test game.
-5. ShatterCast solo, delivered that way.
-6. Going live and spectating, room links, then co-op and voice with host approval.
-7. Racing, using only the game interface.
-8. Signed .aab and Play requirements.
-9. TV mode.
+2. The Home feed screen: full-screen live rooms to swipe, see-through floating chat, Follow, Like, Share and Request to join, with Following and For you at the top. **Written**, with sample rooms labelled "Preview".
+3. Inbox, car controller with a Car test screen, and up to 10 players on screen in every game. **Written**, with sample data labelled "Preview". Wait for my approval before starting step 4.
+4. Server and accounts, so follows, likes, chat and the Inbox are real between phones. First explain how inbox messages, 10-player games and voice will work, how smooth they will be on an average phone, and the monthly cost. Wait for my approval of that plan. Remove all sample data from the release build. Ask me before anything that costs money.
+5. Loading games from the cloud, proved with one tiny test game.
+6. ShatterCast solo, delivered that way.
+7. Going live and spectating, room links, then games with up to 10 players and voice, with host approval.
+8. Racing, using only the game interface and the car controller.
+9. Signed .aab and Play requirements.
+10. TV mode.
 
 Test each step before the next. Report measured performance, and say what was not tested on a real phone. Finish with the Codespaces steps, how to install the APK, and a checklist of what I must do in Play Console.

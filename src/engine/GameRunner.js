@@ -1,4 +1,5 @@
-import { Gamepad } from '../gamepad/index.js';
+import { controllerFor } from '../gamepad/index.js';
+import { SamplePlayers } from '../social/samplePlayers.js';
 import { DynamicResolution } from './DynamicResolution.js';
 import { enterGameScreen, leaveGameScreen } from '../app/gameScreen.js';
 import { vibrate } from '../app/haptics.js';
@@ -24,11 +25,20 @@ export class GameRunner {
       <div class="game-message" role="status">Loading ${this.manifest.name}</div>`;
     this.message = this.element.querySelector('.game-message');
     parent.append(this.element);
+    const Controller = controllerFor(this.manifest.controls);
+    if (!Controller) {
+      this.fail('This game needs a newer version of MorphPad. Update the app, then try again.');
+      return;
+    }
     await enterGameScreen(this.manifest.orientation);
     try {
       const { create } = await this.manifest.load();
       if (this.closed) return;
-      this.pad = new Gamepad({ onMenu: () => this.pause(), haptics: vibrate });
+      this.pad = new Controller({ onMenu: () => this.pause(), haptics: vibrate, settings, maxPlayers: this.manifest.maxPlayers });
+      if (this.manifest.samplePlayers) {
+        this.crowd = new SamplePlayers();
+        this.pad.players.markPreview();
+      }
       this.element.append(this.pad.element);
       this.game = await create({
         canvas: this.element.querySelector('canvas'),
@@ -57,13 +67,14 @@ export class GameRunner {
     this.observer.observe(this.element);
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); }, { signal });
     this.element.querySelector('canvas').addEventListener('webglcontextlost', () => { this.stopLoop(); this.fail(); }, { signal });
+    this.clock = 0;
     this.resize();
     this.run();
   }
 
-  fail() {
+  fail(text = 'The 3D picture could not start. Update "Android System WebView" in the Play Store, then try again.') {
     this.message.className = 'game-message';
-    this.message.textContent = 'The 3D picture could not start. Update "Android System WebView" in the Play Store, then try again.';
+    this.message.textContent = text;
     const back = document.createElement('button');
     back.className = 'button';
     back.textContent = 'Back to games';
@@ -79,7 +90,7 @@ export class GameRunner {
     this.menu.innerHTML = `<div class="pause-card"><h2>Paused</h2><div class="pause-settings"></div>
       <div class="pause-actions"><button class="button" data-do="resume">Resume</button>
       <button class="button button-quiet" data-do="exit">Leave game</button></div></div>`;
-    this.menu.querySelector('.pause-settings').append(settingsForm());
+    this.menu.querySelector('.pause-settings').append(settingsForm(this.manifest.controls));
     this.menu.querySelector('[data-do=resume]').addEventListener('click', () => this.resume());
     this.menu.querySelector('[data-do=exit]').addEventListener('click', () => this.close());
     this.element.append(this.menu);
@@ -100,14 +111,23 @@ export class GameRunner {
       const seconds = Math.max(0, (now - last) / 1000);
       last = now;
       if (this.resolution.update(seconds)) this.resize();
-      const hud = this.game.frame(Math.min(seconds, MAX_STEP), this.pad.read(), {
+      const hud = this.game.frame(Math.min(seconds, MAX_STEP), this.pad.read(seconds), {
         fps: this.resolution.fps,
         scale: this.resolution.scale,
         elapsed: seconds,
       });
       this.pad.show(hud);
+      this.showPlayers(seconds);
     };
     this.request = requestAnimationFrame(tick);
+  }
+
+  /** Who is playing, in every game: sample players for now, real ones later. */
+  showPlayers(seconds) {
+    this.clock += seconds;
+    const { players } = this.pad;
+    players.element.classList.toggle('is-hidden', !settings.showPlayers || !this.crowd);
+    if (settings.showPlayers && this.crowd) players.update(this.crowd.update(this.clock), seconds);
   }
 
   stopLoop() {
@@ -118,6 +138,7 @@ export class GameRunner {
     if (this.paused || !this.menu || this.closed) return;
     this.paused = true;
     this.stopLoop();
+    this.game.pause?.();
     this.pad.releaseAll();
     this.menu.hidden = false;
   }
@@ -126,6 +147,7 @@ export class GameRunner {
     if (!this.paused) return;
     this.paused = false;
     this.menu.hidden = true;
+    this.pad.players.showNames();
     this.run();
   }
 

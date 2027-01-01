@@ -11,8 +11,9 @@ For now a game is a folder in `src/games/` and is built into the app. A later st
 | `id`, `name`, `version`, `description` | Shown in the Games tab; `id` must be unique |
 | `cover` | An SVG picture as text |
 | `orientation` | `landscape` or `portrait` |
-| `maxPlayers` | 1 for solo |
-| `controls` | `shooter`, the only gamepad layout so far |
+| `maxPlayers` | 1 for solo, 10 at most |
+| `controls` | `shooter` or `car`. The app shows that controller by itself |
+| `samplePlayers` | `true` only on test screens: shows ten made-up players |
 | `load` | `() => import('./game.js')`, so the game loads only when opened |
 
 Then add it to the list in `src/games/index.js`.
@@ -32,7 +33,11 @@ Then add it to the list in `src/games/index.js`.
 
 `destroy()` frees everything the game made.
 
-### Input
+`pause()` is optional: stop any sound here.
+
+The app shows who is playing (small photos, top left) in every game. A game does not draw them; keep that corner free of anything important.
+
+### Input from the shooter controller
 
 | Field | Meaning |
 | --- | --- |
@@ -44,8 +49,24 @@ Then add it to the list in `src/games/index.js`.
 
 Use `pressed` for single actions: it also catches taps shorter than one frame. Button names are in `src/gamepad/layout.js`.
 
+### Input from the car controller
+
+| Field | Meaning |
+| --- | --- |
+| `steer` | -1 full left to 1 full right, from the buttons or from tilting |
+| `held` | `gas`, `brake`, `drift`, `boost`, `camera`, `horn` (and `left`, `right`) |
+| `pressed`, `released` | As above |
+| `tilting` | `true` while the phone steers |
+
+`src/games/car-test/CarBody.js` is a ready-made car: it takes this input.
+
 ### What `frame` returns
 
-`health` (0 to 100), `ammo`, `magazine` (a full one), `reserve`, `ammoNote` (the small line, such as the calibre), `fireMode`, `active` (buttons to highlight), `aiming`, `hit`, `heading` (degrees from north), `objective` (`{bearing, text}`), `pings` (`[{bearing}]`), `signal` (the green text by the compass), `map` (`{x, z, heading, walls, dots}`), `squad` (`[{id, name, note, level}]`), `micNote` and `viewers` (a real count, or `null` when not live).
+Both controllers: `signal` (small green text), `map`, `active` (buttons to highlight) and `viewers` (a real count, or `null` when not live).
+
+Car: `speed` (km/h), `gear` (`D` or `R`), `boost` (0 to 1), `wheel` (-1 to 1), `lap` and `lapNote` (text at the top). Its `map` has a `road`: `{width, points: [[x, z]]}`.
+
+Shooter: 
+`health` (0 to 100), `ammo`, `magazine` (a full one), `reserve`, `ammoNote` (the small line, such as the calibre), `fireMode`, `aiming`, `hit`, `heading` (degrees from north), `objective` (`{bearing, text}`), `pings` (`[{bearing}]`), `map` (`{x, z, heading, walls, dots}`), and `micNote`.
 
 `performance` is `{ fps, scale, elapsed }`; `elapsed` is the real time since the last frame, while `seconds` is never more than 0.05. If `scale` is at its lowest (0.65) and `fps` is still low, switch to simpler surfaces, as the controller test does.

@@ -2,7 +2,7 @@
 
 An Android gaming app that feels like a live-video feed. People watch others play, join them in co-op, and play alone. The full plan is in [CLAUDE.md](CLAUDE.md).
 
-**Now:** step 2 of the build order. Home is a feed of full-screen rooms to swipe, with chat, Follow, Like, Share and Request to join. The rooms are samples labelled "Preview": there is no server yet, so nothing is sent and follows stay on the phone. The Games tab opens the controller test, a target range in a rain-soaked ruin.
+**Now:** step 3 of the build order. Home is a feed of full-screen rooms to swipe, Inbox holds notifications and private chats, and the Games tab has a Controller test and a Car test. All people, rooms and chats are samples labelled "Preview": there is no server yet, so nothing is sent, and follows and chats stay on the phone.
 
 ## Get the app on a phone
 
@@ -18,13 +18,15 @@ Every push builds a new APK. Nothing needs to be installed on a computer.
 | --- | --- |
 | `src/app/` | The five tabs, settings and styles |
 | `src/feed/` | The Home feed; the sample rooms are in `previewRooms.js` |
-| `src/gamepad/` | Touch controls, compass, minimap, ammo and health |
+| `src/inbox/` | Notifications and private chats; the samples are in `previewInbox.js` |
+| `src/social/` | The sample people, their pictures and the sample players |
+| `src/gamepad/` | The shooter and car controllers, and the players on screen |
 | `src/engine/` | Runs a game full screen, pauses it, and adjusts the 3D detail |
-| `src/games/` | The games; for now only the controller test |
+| `src/games/` | The games; for now the two test screens |
 | `android/` | The Android project, with our full-screen plugin |
 | `.github/` | Builds the APK and tries it on a virtual phone |
 
-Button positions are all in `src/gamepad/layout.js`. How a game plugs in: [docs/ADDING_A_GAME.md](docs/ADDING_A_GAME.md).
+Button positions are all in `src/gamepad/layout.js`, and the list of controllers in `src/gamepad/index.js`. How a game plugs in: [docs/ADDING_A_GAME.md](docs/ADDING_A_GAME.md).
 
 ## Commands (Codespaces)
 
