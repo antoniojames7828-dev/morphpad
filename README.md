@@ -26,7 +26,7 @@ Every push builds a new APK. Nothing needs to be installed on a computer.
 | `android/` | The Android project, with our full-screen plugin |
 | `.github/` | Builds the APK and tries it on a virtual phone |
 
-Button positions are all in `src/gamepad/layout.js`, and the list of controllers in `src/gamepad/index.js`. How a game plugs in: [docs/ADDING_A_GAME.md](docs/ADDING_A_GAME.md).
+The controller's layout and what each button does are in `src/gamepad/layout.js`. The design to follow is `docs/mockup.jpg`. How a game plugs in: [docs/ADDING_A_GAME.md](docs/ADDING_A_GAME.md).
 
 ## Commands (Codespaces)
 

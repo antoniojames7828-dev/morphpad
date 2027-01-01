@@ -32,7 +32,7 @@ export const PREVIEW_INBOX = {
     {
       id: 'news', title: 'MorphPad news', icon: 'news', color: '#0b7f92',
       items: [
-        { id: 'n1', text: 'Car test is here. Steer with buttons, or switch to tilt in Profile.', when: 'Today' },
+        { id: 'n1', text: 'Car test is here. Steer with the left stick, or switch to tilt in Profile.', when: 'Today' },
         { id: 'n2', text: 'Say hello to your Inbox. Chats open once you both follow each other.', when: 'Today' },
       ],
     },

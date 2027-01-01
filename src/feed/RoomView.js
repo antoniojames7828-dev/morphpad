@@ -8,10 +8,11 @@ import { shareRoom } from './share.js';
 import { social } from './social.js';
 import { face } from '../social/face.js';
 import { personById, personNamed } from '../social/people.js';
+import { friends } from '../social/friends.js';
 
 const MOST_MESSAGES = 30;
 const HOLD_MS = 480;
-const JOIN_LABELS = { none: 'Request to join', waiting: 'Waiting...', accepted: 'Accepted', declined: 'Ask again' };
+const JOIN_LABELS = { none: 'Request to join', waiting: 'Waiting for host', accepted: 'Accepted', declined: 'Ask again' };
 
 const make = (tag, className, text = '') => {
   const node = document.createElement(tag);
@@ -25,6 +26,8 @@ export class RoomView {
   constructor(room, { onCompose }) {
     this.room = room;
     this.likes = room.likes;
+    this.comments = room.comments;
+    this.invited = new Set();
     this.nextLine = 0;
     this.timers = new Set();
     this.element = make('section', 'room');
@@ -35,19 +38,22 @@ export class RoomView {
       <div class="room-shade"></div>
       <div class="room-touch"></div>
       <header class="room-top">
-        <div class="room-row">
-          <div class="room-host"><span class="room-who"><b></b><small></small></span><button class="room-follow"></button></div>
-          <div class="room-viewers"><span class="room-crowd"></span><span class="room-count"></span></div>
-        </div>
-        <div class="room-row room-facts"><span class="room-preview">Preview</span><span class="room-title"></span></div>
+        <div class="room-host"><span class="room-who"><b></b><small></small></span><button class="room-follow"></button></div>
+        <div class="room-facts"><span class="room-preview">Preview</span><span class="room-viewers">${FEED_ICONS.eye}<span></span></span><span>${FEED_ICONS.globe}Public</span></div>
+        <p class="room-title"></p>
       </header>
-      <div class="room-chat" role="log" aria-label="Chat"></div>
+      <div class="room-low">
+        <div class="room-chat" role="log" aria-label="Chat"></div>
+        <button class="room-join">${FEED_ICONS.pad}<span></span></button>
+        <div class="room-foot"><div class="room-voice">${FEED_ICONS.mic}<span>Voice chat: <b>Preview</b></span></div>
+          <button class="room-react" aria-label="Send a heart">${FEED_ICONS.like}</button></div>
+      </div>
       <div class="room-likes" aria-hidden="true"></div>
-      <div class="room-foot">
-        <button class="room-say">Say something</button>
-        <button class="room-join"><span></span></button>
-        <button class="room-action room-like" aria-label="Like">${FEED_ICONS.like}</button>
-        <button class="room-action room-share" aria-label="Share">${FEED_ICONS.share}</button>
+      <div class="room-rail">
+        <button class="rail room-like" aria-label="Like">${FEED_ICONS.heart}<span></span></button>
+        <button class="rail room-say" aria-label="Comment">${FEED_ICONS.comment}<span></span></button>
+        <button class="rail room-share">${FEED_ICONS.link}<span>Share</span></button>
+        <button class="rail room-invite">${FEED_ICONS.invite}<span>Invite</span></button>
       </div>`;
     const find = (selector) => this.element.querySelector(selector);
     this.stage = find('.room-stage');
@@ -56,13 +62,11 @@ export class RoomView {
     this.followButton = find('.room-follow');
     this.joinButton = find('.room-join');
     this.likeButton = find('.room-like');
+    this.commentCount = find('.room-say span');
     find('.room-host').prepend(face(personById(room.id), 'room-face'));
     find('.room-who b').textContent = room.host;
     this.likesText = find('.room-who small');
-    const crowd = [...new Set(room.chat.map(([name]) => name))].filter((name) => name !== room.host).slice(0, 3);
-    find('.room-crowd').append(...crowd.map((name) => face(personNamed(name))));
-    find('.room-count').textContent = formatCount(room.viewers);
-    find('.room-viewers').setAttribute('aria-label', `${room.viewers} sample viewers`);
+    find('.room-viewers span').textContent = `${formatCount(room.viewers)} watching`;
     find('.room-title').textContent = `${room.game}: ${room.title}`;
 
     this.request = new JoinRequest({
@@ -81,6 +85,8 @@ export class RoomView {
     });
     find('.room-share').addEventListener('click', () => shareRoom(room));
     find('.room-say').addEventListener('click', () => onCompose(this));
+    find('.room-invite').addEventListener('click', () => this.invite());
+    find('.room-react').addEventListener('click', (event) => this.react(event.currentTarget));
     // Chat floats over the picture, so a double tap on it counts too.
     this.listenForDoubleTap([find('.room-touch'), this.chat]);
     this.listenForHold();
@@ -151,12 +157,21 @@ export class RoomView {
   /** A like from elsewhere in the sample audience: only the shape, no count. */
   drift() {
     const { clientWidth: width, clientHeight: height } = this.element;
-    floatLike(this.layer, width - 84 + Math.random() * 20, height - 140);
+    floatLike(this.layer, width - 44 + Math.random() * 20, height * 0.56);
+  }
+
+  /** A heart that floats up for everyone to see, without counting as a like. */
+  react(button) {
+    const box = button.getBoundingClientRect();
+    const frame = this.element.getBoundingClientRect();
+    vibrate('tap');
+    floatLike(this.layer, box.left - frame.left + box.width / 2, box.top - frame.top);
   }
 
   showLikes() {
-    // The full number, so each tap is seen to count.
+    // The full number beside the host, so each tap is seen to count.
     this.likesText.textContent = `${this.likes < 100_000 ? this.likes.toLocaleString('en') : formatCount(this.likes)} likes`;
+    this.likeButton.querySelector('span').textContent = formatCount(this.likes);
   }
 
   // ---- follow
@@ -212,6 +227,21 @@ export class RoomView {
     if (state === 'declined') toast(`${this.room.host} can't add you right now`);
   }
 
+  /** Asks friends to come and watch or play. */
+  invite() {
+    const waiting = friends().filter(({ id }) => id !== this.room.id);
+    showSheet({
+      title: 'Invite friends',
+      text: waiting.length ? 'Preview: no invitation is really sent.' : 'Friends you can invite appear here once you both follow each other.',
+      people: waiting.map((person) => ({
+        person,
+        done: this.invited.has(person.id),
+        run: () => this.invited.add(person.id),
+      })),
+      actions: [{ label: 'Done', quiet: true }],
+    });
+  }
+
   // ---- chat
 
   sayNext() {
@@ -232,6 +262,8 @@ export class RoomView {
     words.append(make('span', '', text));
     line.append(face(own ? { name, color: '#0e8fa3' } : personNamed(name), 'chat-photo'), words);
     this.chat.append(line);
+    this.comments += 1;
+    this.commentCount.textContent = formatCount(this.comments);
     while (this.chat.childElementCount > MOST_MESSAGES) this.chat.firstElementChild.remove();
   }
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { TouchRouter } from '../src/gamepad/TouchRouter.js';
+import { PadRouter } from '../src/gamepad/PadRouter.js';
 import { stickVector, knobOffset } from '../src/gamepad/stick.js';
 import { headingDelta } from '../src/gamepad/Compass.js';
-import { SHOOTER_BUTTONS, CAR_BUTTONS } from '../src/gamepad/layout.js';
+import { PAD_BUTTONS, SCHEMES } from '../src/gamepad/layout.js';
 
-const router = () => new TouchRouter({ stickRadius: 50, aimButtons: ['fire', 'aim'] });
+const router = () => Object.assign(new PadRouter({ aimButtons: ['fire', 'aim'] }), { radius: { stick: 50, turn: 50 } });
 
 describe('move, look and fire together', () => {
   it('keeps three fingers independent', () => {
@@ -77,7 +77,7 @@ describe('buttons', () => {
     pad.down(1, 'stick', 100, 300);
     expect(pad.down(2, 'stick', 150, 300)).toBe(false);
     pad.up(2);
-    expect(pad.stickFinger).toBe(1);
+    expect(pad.fingerOn('stick')).not.toBeNull();
   });
 
   it('a pause lets go of everything', () => {
@@ -100,10 +100,10 @@ describe('stick', () => {
     expect(Math.hypot(far.x, far.y)).toBeCloseTo(1);
   });
 
-  it('runs only when pushed well past the ring and forward', () => {
-    expect(stickVector(0, -50, 50).sprint).toBe(false);
-    expect(stickVector(0, -70, 50).sprint).toBe(true);
-    expect(stickVector(0, 70, 50).sprint).toBe(false);
+  it('runs at full push forward, and walks below that', () => {
+    expect(stickVector(0, -50, 50).sprint).toBe(true);
+    expect(stickVector(0, -40, 50).sprint).toBe(false);
+    expect(stickVector(0, 50, 50).sprint).toBe(false);
   });
 
   it('keeps the knob inside the ring', () => {
@@ -112,22 +112,68 @@ describe('stick', () => {
   });
 });
 
+describe('right stick', () => {
+  it('turns the view for as long as it is held, and quicker at the edge', () => {
+    const pad = router();
+    pad.down(1, 'turn', 600, 300);
+    pad.move(1, 625, 300);
+    const half = pad.takeFrame(1 / 60).look.x;
+    expect(half).toBeGreaterThan(0);
+    expect(pad.takeFrame(1 / 60).look.x).toBeCloseTo(half);
+    pad.move(1, 650, 300);
+    expect(pad.takeFrame(1 / 60).look.x).toBeGreaterThan(half * 2);
+    pad.up(1);
+    expect(pad.takeFrame(1 / 60).look.x).toBe(0);
+  });
+
+  it('works with the left stick, LB and RB at the same time', () => {
+    const pad = router();
+    pad.down(1, 'stick', 100, 300);
+    pad.move(1, 100, 250);
+    pad.down(2, 'turn', 600, 300);
+    pad.move(2, 600, 260);
+    pad.down(3, 'fire', 700, 60);
+    pad.down(4, 'aim', 40, 60);
+    const frame = pad.takeFrame(1 / 60);
+    expect(frame.move.y).toBeCloseTo(1);
+    expect(frame.look.y).toBeLessThan(0);
+    expect([...frame.held].sort()).toEqual(['aim', 'fire']);
+    expect(frame.touches).toBe(4);
+  });
+});
+
 describe('layout', () => {
   it('no two buttons overlap', () => {
-    for (const buttons of [SHOOTER_BUTTONS, CAR_BUTTONS]) for (const a of buttons) {
-      for (const b of buttons) {
+    for (const a of PAD_BUTTONS) {
+      for (const b of PAD_BUTTONS) {
         if (a === b || a.side !== b.side) continue;
-        expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.id} and ${b.id}`).toBeGreaterThan((a.size + b.size) / 2);
+        const beside = Math.abs(a.x - b.x) >= (a.width + b.width) / 2;
+        const above = Math.abs(a.y - b.y) >= (a.height + b.height) / 2;
+        const round = Math.hypot(a.x - b.x, a.y - b.y) >= (a.width + b.width) / 2;
+        expect(beside || above || round, `${a.key} and ${b.key}`).toBe(true);
       }
     }
   });
 
-  it('fire is the largest button and all are big enough on a 360 px high phone', () => {
-    const fire = SHOOTER_BUTTONS.find((button) => button.id === 'fire');
-    for (const button of SHOOTER_BUTTONS) {
-      if (button !== fire) expect(button.size).toBeLessThan(fire.size);
-      expect(button.size * 3.6).toBeGreaterThan(44);
+  it('every button is big enough on a 360 px high phone', () => {
+    for (const { key, width, height } of PAD_BUTTONS) {
+      expect(width * 3.6, key).toBeGreaterThan(44);
+      expect(height * 3.6, key).toBeGreaterThan(44);
     }
+  });
+
+  it('every kind of game gives every button its own job and word', () => {
+    for (const scheme of Object.values(SCHEMES)) {
+      const actions = PAD_BUTTONS.map(({ key }) => scheme[key][0]);
+      expect(new Set(actions).size).toBe(PAD_BUTTONS.length);
+      for (const { key } of PAD_BUTTONS) expect(scheme[key][1].length).toBeGreaterThan(2);
+    }
+  });
+
+  it('the buttons do what was asked for', () => {
+    const jobs = (scheme) => Object.fromEntries(Object.entries(SCHEMES[scheme]).map(([key, job]) => [key, Array.isArray(job) ? job[0] : job]));
+    expect(jobs('shooter')).toMatchObject({ rb: 'fire', lb: 'aim', a: 'jump', b: 'crouch', x: 'reload', y: 'swap' });
+    expect(jobs('car')).toMatchObject({ rb: 'gas', lb: 'brake', a: 'boost', b: 'drift', x: 'horn', y: 'camera' });
   });
 });
 

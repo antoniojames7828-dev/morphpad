@@ -4,8 +4,8 @@
   --safe-left: max(calc(var(--u) * 3), env(safe-area-inset-left));
   --safe-right: max(calc(var(--u) * 3), env(safe-area-inset-right));
   --safe-top: max(calc(var(--u) * 3.5), env(safe-area-inset-top));
-  --glass: rgb(30 33 36 / .5);
-  --edge: rgb(255 255 255 / .34);
+  /* Height of the bar along the top, with the gap below it. */
+  --bar: 35px;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -19,105 +19,92 @@
 
 .gp-zone { position: absolute; }
 .gp-zone-look { inset: 0; }
-.gp-zone-stick { left: 0; bottom: 0; width: 40%; height: 72%; }
+.gp-zone-stick { left: 0; bottom: 0; width: 40%; height: 66%; }
 
-.gp-stick {
-  position: absolute;
-  left: calc(var(--safe-left) + var(--u) * 21);
-  top: calc(100% - var(--u) * 21.5);
-  width: calc(var(--u) * 38);
-  height: calc(var(--u) * 38);
-  margin: calc(var(--u) * -19) 0 0 calc(var(--u) * -19);
-  pointer-events: none;
-}
+/* ---- sticks: the left one has the cyan ring */
+.gp-stick { --dial: 31; position: absolute; width: calc(var(--dial) * var(--u)); height: calc(var(--dial) * var(--u)); margin: calc(var(--dial) * var(--u) / -2) 0 0 calc(var(--dial) * var(--u) / -2); pointer-events: none; }
+.gp-stick-left { left: calc(var(--safe-left) + var(--u) * 19); top: calc(100% - var(--u) * 51); }
+.gp-stick-right { --dial: 26; left: calc(100% - var(--safe-right) - var(--u) * 42); top: calc(100% - var(--u) * 17); border-radius: 50%; pointer-events: auto; }
 .gp-stick-ring {
   position: absolute;
-  inset: 12%;
-  border: 1.5px solid var(--edge);
-  border-radius: 50%;
-  background: radial-gradient(rgb(20 22 24 / .1) 50%, rgb(20 22 24 / .38));
-}
-/* The four small arrows inside the ring. */
-.gp-stick-ring i {
-  position: absolute;
   inset: 0;
-  margin: auto;
-  width: calc(var(--u) * 1.7);
-  height: calc(var(--u) * 1.7);
-  border: solid rgb(255 255 255 / .7);
-  border-width: 1.5px 0 0 1.5px;
+  border: 1.5px solid rgb(255 255 255 / .36);
+  border-radius: 50%;
+  background: radial-gradient(rgb(16 22 32 / .2) 45%, rgb(16 22 32 / .5));
 }
-.gp-stick-ring i:nth-child(1) { transform: translateY(calc(var(--u) * -11.8)) rotate(45deg); }
-.gp-stick-ring i:nth-child(2) { transform: translateX(calc(var(--u) * 11.8)) rotate(135deg); }
-.gp-stick-ring i:nth-child(3) { transform: translateY(calc(var(--u) * 11.8)) rotate(225deg); }
-.gp-stick-ring i:nth-child(4) { transform: translateX(calc(var(--u) * -11.8)) rotate(-45deg); }
+.gp-stick-left .gp-stick-ring { border: 2.5px solid rgb(39 229 255 / .8); box-shadow: 0 0 calc(var(--u) * 2.4) rgb(39 229 255 / .45), inset 0 0 calc(var(--u) * 2.4) rgb(39 229 255 / .25); }
+/* The four small arrows inside the ring. */
+.gp-stick-ring i { position: absolute; inset: 0; margin: auto; border: solid transparent; border-width: 0 calc(var(--u) * 1.15) calc(var(--u) * 1.5); border-bottom-color: #27e5ff; width: 0; height: 0; opacity: .85; }
+.gp-stick-ring i:nth-child(1) { transform: translateY(calc(var(--dial) * var(--u) * -.42)); }
+.gp-stick-ring i:nth-child(2) { transform: translateX(calc(var(--dial) * var(--u) * .42)) rotate(90deg); }
+.gp-stick-ring i:nth-child(3) { transform: translateY(calc(var(--dial) * var(--u) * .42)) rotate(180deg); }
+.gp-stick-ring i:nth-child(4) { transform: translateX(calc(var(--dial) * var(--u) * -.42)) rotate(-90deg); }
+.gp-stick-right .gp-stick-ring i { display: none; }
 .gp-stick-knob {
   position: absolute;
-  inset: 34.5%;
-  border: 1.5px solid rgb(255 255 255 / .55);
+  inset: 24%;
+  border: 1px solid rgb(255 255 255 / .35);
   border-radius: 50%;
-  background: rgb(160 163 164 / .6);
+  background: radial-gradient(circle at 42% 36%, rgb(150 160 172 / .62), rgb(70 79 92 / .62) 58%, rgb(44 52 64 / .7));
   will-change: transform;
 }
-.gp-stick-run {
-  position: absolute;
-  top: -11%;
-  width: 100%;
-  text-align: center;
-  font-size: max(10px, calc(var(--u) * 2.9));
-  font-weight: 700;
-  letter-spacing: .08em;
-  opacity: 0;
-}
-.gp-stick.is-down .gp-stick-run { opacity: .6; }
-.gp-stick.is-down .gp-stick-knob { background: rgb(235 236 236 / .85); }
-.gp-stick.is-running .gp-stick-run { opacity: 1; }
-.gp-stick.is-running .gp-stick-ring { border-color: #fff; }
+.gp-stick-note { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; font-size: max(9.5px, calc(var(--u) * 2.5)); font-weight: 600; opacity: .85; text-shadow: 0 1px 2px #000; }
+.gp-stick.is-down .gp-stick-knob { background: rgb(39 229 255 / .5); border-color: #b8f6ff; }
+.gp-stick.is-running .gp-stick-knob { background: rgb(10 255 126 / .55); }
+.gp-stick.is-running .gp-stick-ring { border-color: #0aff7e; }
 
+/* ---- buttons */
 .gp-button {
+  --tint: 225 232 240;
   position: absolute;
-  bottom: calc((var(--bottom) - var(--size) / 2) * var(--u));
-  width: calc(var(--size) * var(--u));
-  height: calc(var(--size) * var(--u));
+  bottom: calc((var(--bottom) - var(--height) / 2) * var(--u));
+  width: calc(var(--width) * var(--u));
+  height: calc(var(--height) * var(--u));
   display: grid;
-  place-items: center;
+  align-content: center;
+  justify-items: center;
   border-radius: 50%;
-  border: 1.5px solid var(--edge);
-  background: var(--glass);
+  border: 1.5px solid rgb(var(--tint) / .75);
+  background: rgb(18 24 34 / .46);
+  color: #f2f6f8;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgb(0 0 0 / .8);
 }
-.gp-on-left { left: calc(var(--safe-left) + (var(--left) - var(--size) / 2) * var(--u)); }
-.gp-on-right { right: calc(var(--safe-right) + (var(--right) - var(--size) / 2) * var(--u)); }
-/* A finger landing just outside the circle still counts. */
-.gp-button::after { content: ""; position: absolute; inset: calc(var(--u) * -1.1); border-radius: 50%; }
-.gp-button svg { width: 66%; height: 66%; pointer-events: none; opacity: .88; }
-.gp-button.is-active { border: 2px solid #fff; background: rgb(70 74 78 / .6); box-shadow: 0 0 calc(var(--u) * 2) rgb(255 255 255 / .28); }
-.gp-button.is-active svg { opacity: 1; }
-.gp-button.is-down { background: rgb(225 228 228 / .5); border-color: #fff; }
-.gp-fire { border-color: rgb(255 255 255 / .42); background: radial-gradient(rgb(64 67 70 / .62), rgb(28 31 34 / .6)); }
-.gp-fire svg { width: 72%; height: 72%; opacity: 1; }
-.gp-mode-note {
-  position: absolute;
-  right: 94%;
-  padding: 1px 4px;
-  border-radius: 3px;
-  background: var(--glass);
-  font-size: max(9px, calc(var(--u) * 2.3));
-  font-weight: 600;
-  pointer-events: none;
-}
+.gp-on-left { left: calc(var(--safe-left) + (var(--left) - var(--width) / 2) * var(--u)); }
+.gp-on-right { right: calc(var(--safe-right) + (var(--right) - var(--width) / 2) * var(--u)); }
+/* A finger landing just outside still counts. */
+.gp-button::after { content: ""; position: absolute; inset: calc(var(--u) * -1); border-radius: inherit; }
+.gp-button > * { pointer-events: none; }
+.gp-letter { color: rgb(var(--tint)); font-size: max(15px, calc(var(--u) * 4.9)); font-weight: 700; }
+.gp-word { margin-top: calc(var(--u) * .5); font-size: max(8.5px, calc(var(--u) * 2.3)); font-weight: 600; white-space: nowrap; }
+.gp-key-lb, .gp-key-rb { border-width: 1px; border-color: rgb(255 255 255 / .34); border-radius: calc(var(--u) * 3.2); background: rgb(40 47 58 / .58); }
+.gp-key-lb .gp-word, .gp-key-rb .gp-word { font-size: max(10px, calc(var(--u) * 2.8)); }
+.gp-key-a { --tint: 74 222 128; }
+.gp-key-b { --tint: 200 120 255; }
+.gp-key-x { --tint: 90 185 255; }
+.gp-key-y { --tint: 250 214 80; }
+.gp-key-a, .gp-key-b, .gp-key-x, .gp-key-y { background: rgb(var(--tint) / .17); }
+.gp-key-up, .gp-key-down, .gp-key-left, .gp-key-right { border-width: 1px; border-color: rgb(255 255 255 / .3); border-radius: calc(var(--u) * 2.6); background: rgb(40 47 58 / .54); }
+/* The d-pad's arrows. */
+[class*="gp-key-"] .gp-letter:empty { width: 0; height: 0; margin-bottom: calc(var(--u) * .4); border: solid transparent; border-width: 0 calc(var(--u) * 1.5) calc(var(--u) * 2.3); border-bottom-color: #e6ebef; }
+.gp-key-down .gp-letter:empty { transform: rotate(180deg); }
+.gp-key-left .gp-letter:empty { transform: rotate(-90deg); }
+.gp-key-right .gp-letter:empty { transform: rotate(90deg); }
+.gp-button.is-active { border-color: #27e5ff; box-shadow: 0 0 calc(var(--u) * 2) rgb(39 229 255 / .4); }
+.gp-button.is-down { border-color: #fff; background: rgb(var(--tint) / .55); }
 
 .gp-compass {
   position: absolute;
-  top: var(--safe-top);
+  top: calc(var(--safe-top) + var(--bar));
   left: 50%;
-  width: calc(var(--u) * 60);
+  width: calc(var(--u) * 37);
   height: calc(var(--u) * 9.5);
-  margin-left: calc(var(--u) * -30);
+  margin-left: calc(var(--u) * -18.5);
   pointer-events: none;
 }
 .gp-objective {
   position: absolute;
-  top: calc(var(--safe-top) + var(--u) * 10);
+  top: calc(var(--safe-top) + var(--bar) + var(--u) * 10);
   left: 50%;
   transform: translateX(-50%);
   font-size: max(11.5px, calc(var(--u) * 3));
@@ -128,72 +115,15 @@
   text-shadow: 0 1px 3px rgb(0 0 0 / .9);
   pointer-events: none;
 }
-.gp-signal {
-  position: absolute;
-  top: calc(var(--safe-top) + var(--u) * 6.6);
-  left: calc(50% + var(--u) * 31);
-  color: #6fe06a;
-  font-size: max(10.5px, calc(var(--u) * 2.7));
-  font-weight: 600;
-  text-shadow: 0 1px 3px rgb(0 0 0 / .9);
-  pointer-events: none;
-}
 .gp-minimap {
   position: absolute;
-  top: var(--safe-top);
-  right: var(--safe-right);
-  width: calc(var(--u) * 24);
-  height: calc(var(--u) * 24);
+  top: calc(var(--safe-top) + var(--bar));
+  right: calc(var(--safe-right) + var(--u) * 24 + 9px);
+  width: calc(var(--u) * 20);
+  height: calc(var(--u) * 20);
   border: 1px solid rgb(255 255 255 / .3);
   pointer-events: none;
 }
-.gp-menu, .checks-toggle {
-  position: absolute;
-  top: var(--safe-top);
-  right: calc(var(--safe-right) + var(--u) * 24 + 8px);
-  height: 44px;
-  border: 1px solid rgb(255 255 255 / .2);
-  border-radius: 6px;
-  color: inherit;
-  background: var(--glass);
-}
-.gp-menu { width: 44px; padding: 0; display: grid; place-items: center; }
-.gp-menu svg { width: 22px; height: 22px; }
-.gp-badge {
-  position: absolute;
-  top: calc(var(--safe-top) + 49px);
-  right: calc(var(--safe-right) + var(--u) * 24 + 8px);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 1px 5px;
-  border-radius: 3px;
-  background: rgb(70 74 77 / .72);
-  color: #d6d9d9;
-  font-size: 10px;
-  font-weight: 700;
-  white-space: nowrap;
-  pointer-events: none;
-}
-.gp-badge.is-live { background: #ec1c2d; color: #fff; }
-.gp-badge i { width: 6px; height: 6px; border-radius: 50%; background: #fff; }
-.gp-mic {
-  position: absolute;
-  left: var(--safe-left);
-  bottom: calc(var(--u) * 37);
-  display: flex;
-  align-items: flex-start;
-  gap: 3px;
-  font-size: max(9px, calc(var(--u) * 2.1));
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: pre;
-  color: #d6d9d9;
-  text-shadow: 0 1px 2px rgb(0 0 0 / .9);
-  pointer-events: none;
-}
-.gp-mic svg { width: 1.3em; height: 1.3em; }
-
 .gp-crosshair { position: absolute; top: 50%; left: 50%; pointer-events: none; }
 .gp-crosshair i { position: absolute; width: 8px; height: 2px; margin: -1px -4px; background: #fff; box-shadow: 0 0 2px #000; }
 .gp-crosshair i:nth-child(1) { transform: translateX(-10px); }
@@ -207,8 +137,9 @@
 
 .gp-vitals {
   position: absolute;
-  right: var(--safe-right);
+  left: 50%;
   bottom: max(calc(var(--u) * 3), env(safe-area-inset-bottom));
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 9px;
@@ -218,28 +149,22 @@
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
-.gp-ammo { min-width: max(66px, calc(var(--u) * 14)); text-align: right; line-height: 1.1; }
+.gp-ammo { min-width: max(84px, calc(var(--u) * 18)); text-align: right; line-height: 1.1; }
 .gp-ammo b { font-size: max(17px, calc(var(--u) * 4.2)); }
 .gp-ammo span { margin-left: 4px; font-size: max(12px, calc(var(--u) * 2.9)); color: #d6d9d9; }
 .gp-ammo small { display: block; font-size: max(9.5px, calc(var(--u) * 2.2)); color: #c3c7c7; }
 .gp-bars { display: grid; gap: 3px; padding-left: 8px; border-left: 1px solid rgb(255 255 255 / .22); }
 .gp-bars > div { display: flex; align-items: center; gap: 5px; }
 .gp-bars svg { width: 12px; height: 12px; }
-.gp-bar { position: relative; width: max(74px, calc(var(--u) * 17)); height: 6px; overflow: hidden; background: rgb(255 255 255 / .2); }
+.gp-bar { position: relative; width: max(52px, calc(var(--u) * 13)); height: 6px; overflow: hidden; background: rgb(255 255 255 / .2); }
 .gp-bar u { position: absolute; inset: 0; background: #f4f4f2; transform-origin: left; }
 /* Thin gaps split the bar into four, as in the picture. */
 .gp-bar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1.5px), #2a2d30 calc(25% - 1.5px) 25%); }
 .is-hurt .gp-bar-health u { background: #ff4b3e; }
 .is-empty .gp-ammo b { color: #ff6a5e; }
 
-/* ---- car controller */
-.gp-caption { position: absolute; bottom: 11%; font-size: max(8.5px, calc(var(--u) * 2.1)); font-weight: 700; letter-spacing: .04em; pointer-events: none; }
-.gp-button:has(.gp-caption) svg { width: 46%; height: 46%; margin-bottom: 14%; }
-.gp-gas { border-color: #0aff7e; background: rgb(8 60 40 / .5); }
-.gp-gas.is-down { background: rgb(10 255 126 / .5); }
-.gp-boost { border-color: #27e5ff; }
-.gp-boost.is-down { background: rgb(39 229 255 / .55); }
-.is-tilting [data-control="left"], .is-tilting [data-control="right"] { display: none; }
+/* ---- car display */
+.is-tilting .gp-stick-left, .is-tilting .gp-zone-stick { display: none; }
 .car-dash {
   position: absolute;
   left: 50%;
@@ -262,7 +187,7 @@
 .car-wheel u { position: absolute; left: 50%; width: 16%; height: 100%; margin-left: -8%; border-radius: 2px; background: #fff; }
 .car-lap {
   position: absolute;
-  top: var(--safe-top);
+  top: calc(var(--safe-top) + var(--bar));
   left: 50%;
   transform: translateX(-50%);
   text-align: center;
@@ -276,8 +201,5 @@
 }
 .car-lap small { display: block; font-size: max(10.5px, calc(var(--u) * 2.8)); font-weight: 600; color: #d6d9d9; }
 
-@media (max-width: 690px) {
-  .gp-signal { display: none; }
-  .gp-compass { width: calc(var(--u) * 46); margin-left: calc(var(--u) * -23); }
-}
+@media (max-width: 700px) { .gp-compass { width: calc(var(--u) * 32); margin-left: calc(var(--u) * -16); } }
 @media (prefers-reduced-motion: reduce) { .gp-crosshair.is-hit i { animation-duration: .01s; } }

@@ -15,13 +15,14 @@ Work in the order under **Build order**, one step at a time. After each step, te
 ## Design references
 - `docs/screens/`: the screen designs to follow (feed and chat, host control, games, gamepad, squad). Names and numbers in them are examples. Not in the repository yet: I still have to add them. Until then follow the written descriptions.
 - `docs/brand.png`: logo and app icon.
-- `docs/mockup.png`: layout ideas for the TV mode. It says "CloudPlay"; the name is **MorphPad**.
+- `docs/mockup.jpg`: **the design to follow** for the Home live screen (left phone), the controller and the game's top bar (right phone). It says "CloudPlay"; the name is **MorphPad**. Never add its waiting queue, ads or VIP.
 - Colors: dark slate `#0F172A`, cyan `#06B6D4`, emerald `#10B981`.
 
 ## Main screen (phone, portrait)
 - Full-screen vertical feed of live rooms; swipe up or down to change room.
 - Top of the feed: `Following` and `For you`. Following shows only the rooms of people you follow.
-- Overlay: host photo, name and `Follow`, viewer count, `Like` (double-tap too), `Chat`, `Share`, `Request to join`. Chat lines show a small round photo with the name above the message.
+- Follow the left phone in `docs/mockup.jpg`. Top: MorphPad, host photo, name and `Follow`, viewers, Public. Down the right side: like (double-tap too), comment, share, invite. Bottom left: voice status, `Request to join` above it, and chat above that. Chat lines show a small round photo with the name above the message.
+- Voice says "Preview" until voice really works.
 - The game fills the whole screen. Chat floats over it, see-through, with no solid panel; older messages fade. Floating like and emoji animations.
 - Holding a message opens report, block and (host only) remove.
 - Tabs: `Home` (feed), `Games`, `Go Live`, `Inbox`, `Profile`.
@@ -62,24 +63,33 @@ Games live **in the cloud and run on the phone**. I upload a game to my server a
 ## Controllers
 Each game says which controller it needs (`controls` in its manifest) and the app switches by itself. An app that does not know a controller asks the player to update.
 
+### The MorphPad controller (every game, and later the TV and laptop controller)
+One layout, as on the right phone in `docs/mockup.jpg`, see-through, with a small word on each button saying what it does: LB, RB, left stick with a cyan ring, d-pad, coloured A B X Y and right stick. Buttons must be easy to reach and work with several fingers at once. The layout and the words are in `src/gamepad/layout.js`.
+
+| | Shooter | Car |
+| --- | --- | --- |
+| Left stick | Move; a full push runs | Steer (or tilt the phone, chosen in settings) |
+| Right stick | Look | Look around |
+| RB / LB | Fire / Aim | Gas / Brake, then reverse |
+| A / B | Jump / Crouch | Boost / Drift |
+| X / Y | Reload / Swap weapon | Horn / Camera |
+| D-pad | Stand, Kneel, Fire mode, Grenade | Reset, look behind, left and right |
+
+- Shooter: dragging off Fire or Aim, or swiping the free area, also looks around.
+- Car: sliding from Gas onto Drift or Boost holds both.
+
+### Game top bar
+As on the right phone: live status, who joined or wants to join, invite, voice and settings (which pauses). A request to join waits in the bar; the host opens it and accepts or declines. It never pops up over the game.
+
 ### Players on screen (every game)
 - Up to 10 players; each game sets its own maximum.
-- Very small, see-through round photos with small names, in two rows of five in the top left.
+- Very small, see-through round photos with small names, in two rows of five in the top left, beside LB.
 - They never cover the middle, the crosshair or any control, and never block touches. No pop-ups or sounds.
 - Names fade after a few seconds. A circle gets brighter while that player talks and turns grey if they are out.
 - The pause menu can hide the rows. Players without a photo show their first letter.
 
-### Car
-- Steering by buttons or by tilting the phone, chosen in settings.
-- Gas, brake and reverse (one pedal: it brakes, then reverses), drift, boost, camera and horn.
-- Sliding the thumb from Gas onto Drift or Boost holds both.
-
-### Shooter
-Follow `docs/gamepad.png` for layout and mood. It is concept art: match the HUD and controls; keep the 3D as realistic as performance allows.
-- Left: movement stick, stand and kneel buttons. The players on screen replace the squad voice panel.
-- Right: fire (largest), aim down sights, crouch, jump, fire mode, reload, grenade, swap weapon.
-- Top: compass with objective and ping; minimap top right, with pause and the live viewer badge beside it. Bottom right: ammo and health.
-- Drag on the free right side of the screen to look around.
+### Shooter display
+`docs/gamepad.png` is concept art for the mood; keep the 3D as realistic as performance allows. Compass with objective and ping at the top, minimap beside RB, ammo and health at the bottom in the middle.
 
 ## Games at launch
 1. **ShatterCast: Tactical FPS:** rooftop arena; full-body first person; destructible cover; operators Apex, Ghost, Doc, Anvil, Shadow, Fuse, Phantom, Vortex.
@@ -107,7 +117,7 @@ The phone pairs with a TV or laptop by 4-digit code and acts as the controller (
 ## Build order
 1. Android app shell and the gamepad, with a controller test screen. **Done.** Tested on my phone: controls work, about 49-63 FPS in light mode.
 2. The Home feed screen: full-screen live rooms to swipe, see-through floating chat, Follow, Like, Share and Request to join, with Following and For you at the top. **Written**, with sample rooms labelled "Preview".
-3. Inbox, car controller with a Car test screen, and up to 10 players on screen in every game. **Written**, with sample data labelled "Preview". Wait for my approval before starting step 4.
+3. Inbox, Car test screen, up to 10 players on screen, and the design from `docs/mockup.jpg`: one controller for every game, the game's top bar and the Home live screen. **Written**, with sample data labelled "Preview".
 4. Server and accounts, so follows, likes, chat and the Inbox are real between phones. First explain how inbox messages, 10-player games and voice will work, how smooth they will be on an average phone, and the monthly cost. Wait for my approval of that plan. Remove all sample data from the release build. Ask me before anything that costs money.
 5. Loading games from the cloud, proved with one tiny test game.
 6. ShatterCast solo, delivered that way.

@@ -1,0 +1,48 @@
+.bar { position: absolute; top: var(--safe-top); left: var(--safe-left); right: var(--safe-right); z-index: 1; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; }
+.bar-side { display: flex; gap: 6px; }
+.bar-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid rgb(255 255 255 / .2);
+  border-radius: 8px;
+  background: rgb(18 24 34 / .55);
+  color: #e6ebef;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bar-pill[hidden] { display: none; }
+button.bar-pill, .bar-card { pointer-events: auto; }
+/* Looks slim, but a finger has a full-sized area to hit. */
+button.bar-pill::after { content: ""; position: absolute; inset: -9px -3px; }
+.bar-pill svg { width: 15px; height: 15px; }
+.bar-live b { color: #aeb9c4; font-weight: 700; }
+.bar-live.is-live b::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #ff3b4e; }
+.bar-live.is-live b { color: #ff7481; }
+.bar-live span:not(:empty)::before { content: "·"; margin-right: 5px; opacity: .6; }
+.bar-signal { color: #6fe06a; }
+.bar-join { border-color: #12b76a; background: rgb(6 78 48 / .62); color: #8ff5c0; }
+.bar-join.is-asking { border-color: #ffb454; background: rgb(94 58 6 / .68); color: #ffd699; }
+.bar-voice span { color: #ffcf8f; }
+.gp-menu { width: 34px; padding: 0; justify-content: center; }
+.gp-menu svg { width: 18px; height: 18px; }
+
+.bar-card { position: absolute; top: 40px; left: 50%; display: flex; align-items: center; gap: 11px; max-width: min(440px, 92vw); padding: 9px 12px; border: 1px solid rgb(255 255 255 / .2); border-radius: 12px; background: rgb(18 24 34 / .93); transform: translateX(-50%); }
+.bar-card[hidden] { display: none; }
+.bar-card .face { width: 36px; height: 36px; font-size: 15px; }
+.bar-card p { margin: 0; font-size: 14px; }
+.bar-actions { display: flex; gap: 8px; }
+.bar-answer { height: 44px; padding: 0 15px; border: 0; border-radius: 9px; background: #34405a; color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; }
+.bar-answer.is-yes { background: #0aff7e; color: #04231c; }
+.bar-friends { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.bar-friend { flex: none; width: 62px; display: grid; justify-items: center; gap: 2px; padding: 3px 0; border: 0; background: none; color: #fff; font-family: inherit; font-size: 12px; }
+.bar-friend small { color: #27e5ff; font-size: 11.5px; font-weight: 700; }
+.bar-friend:disabled small { color: #8ff5c0; }
+
+@media (max-width: 700px) { .bar-signal, .bar-count, .bar-voice span { display: none; } }

@@ -1,35 +1,60 @@
 /**
- * Shooter layout, arranged like docs/gamepad.png. The picture is drawn for a
- * large screen, so buttons are bigger here to fit real thumbs. Positions are
- * the centre of each button, measured from the named bottom corner. One unit
- * is 1% of the screen height (see --u in gamepad.css).
+ * The MorphPad controller: one layout for every game, and later for the phone
+ * as a TV or laptop controller. Arranged like docs/mockup.jpg, with buttons a
+ * little larger than drawn so thumbs can hit them.
+ *
+ * Positions are the centre of each button, measured from the named bottom
+ * corner. One unit is 1% of the screen height (see --u in gamepad.css).
  */
-export const SHOOTER_BUTTONS = [
-  { id: 'stand', label: 'Stand', icon: 'stand', side: 'left', x: 7, y: 64, size: 12.5 },
-  { id: 'kneel', label: 'Kneel', icon: 'kneel', side: 'left', x: 7, y: 50, size: 12.5 },
+const DPAD = { x: 41, y: 21, reach: 12.6, size: 12.4 };
+const FACE = { x: 22.5, y: 46.5, reach: 12.8, size: 13.6 };
 
-  { id: 'aim', label: 'Aim', icon: 'aim', side: 'right', x: 22, y: 62.5, size: 12.5, aims: true },
-  { id: 'crouch', label: 'Crouch', icon: 'crouch', side: 'right', x: 7, y: 62.5, size: 12.5 },
-  { id: 'jump', label: 'Jump', icon: 'jump', side: 'right', x: 7, y: 47, size: 12.5 },
-  { id: 'mode', label: 'Fire mode', icon: 'mode', side: 'right', x: 24, y: 47.5, size: 12.5 },
-  { id: 'reload', label: 'Reload', icon: 'reload', side: 'right', x: 40, y: 42, size: 12.5 },
-  { id: 'fire', label: 'Fire', icon: 'fire', side: 'right', x: 25.5, y: 28, size: 22, tone: 'fire', aims: true },
-  { id: 'grenade', label: 'Grenade', icon: 'grenade', side: 'right', x: 7, y: 30, size: 12.5 },
-  { id: 'swap', label: 'Swap weapon', icon: 'swap', side: 'right', x: 44, y: 23, size: 12.5 },
+export const PAD_BUTTONS = [
+  { key: 'lb', side: 'left', x: 12, y: 74, width: 24, height: 13 },
+  { key: 'rb', side: 'right', x: 12, y: 74, width: 24, height: 13 },
+
+  { key: 'up', side: 'left', x: DPAD.x, y: DPAD.y + DPAD.reach, width: DPAD.size, height: DPAD.size },
+  { key: 'down', side: 'left', x: DPAD.x, y: DPAD.y - DPAD.reach, width: DPAD.size, height: DPAD.size },
+  { key: 'left', side: 'left', x: DPAD.x - DPAD.reach, y: DPAD.y, width: DPAD.size, height: DPAD.size },
+  { key: 'right', side: 'left', x: DPAD.x + DPAD.reach, y: DPAD.y, width: DPAD.size, height: DPAD.size },
+
+  { key: 'y', side: 'right', x: FACE.x, y: FACE.y + FACE.reach, width: FACE.size, height: FACE.size },
+  { key: 'x', side: 'right', x: FACE.x + FACE.reach, y: FACE.y, width: FACE.size, height: FACE.size },
+  { key: 'b', side: 'right', x: FACE.x - FACE.reach, y: FACE.y, width: FACE.size, height: FACE.size },
+  { key: 'a', side: 'right', x: FACE.x, y: FACE.y - FACE.reach, width: FACE.size, height: FACE.size },
 ];
 
 /**
- * Car layout: left thumb steers, right thumb drives. Gas has the best spot.
- * With tilt steering, `left` and `right` are hidden.
+ * What each button does in each kind of game: the action a game receives, and
+ * the small word shown on the button.
  */
-export const CAR_BUTTONS = [
-  { id: 'left', label: 'Steer left', icon: 'left', side: 'left', x: 12, y: 15, size: 23 },
-  { id: 'right', label: 'Steer right', icon: 'right', side: 'left', x: 39, y: 15, size: 23 },
-  { id: 'horn', label: 'Horn', icon: 'horn', side: 'left', x: 7, y: 41, size: 12.5 },
-  { id: 'camera', label: 'Change camera', icon: 'camera', side: 'left', x: 24, y: 41, size: 12.5 },
-
-  { id: 'gas', label: 'Gas', icon: 'gas', side: 'right', x: 13, y: 21, size: 25, tone: 'gas', caption: 'GAS' },
-  { id: 'brake', label: 'Brake and reverse', icon: 'brake', side: 'right', x: 41, y: 15, size: 19, caption: 'BRAKE' },
-  { id: 'drift', label: 'Drift', icon: 'drift', side: 'right', x: 36, y: 38, size: 15, caption: 'DRIFT' },
-  { id: 'boost', label: 'Boost', icon: 'boost', side: 'right', x: 13, y: 47, size: 15, tone: 'boost', caption: 'BOOST' },
-];
+export const SCHEMES = {
+  shooter: {
+    lb: ['aim', 'Aim'],
+    rb: ['fire', 'Fire'],
+    a: ['jump', 'Jump'],
+    b: ['crouch', 'Crouch'],
+    x: ['reload', 'Reload'],
+    y: ['swap', 'Swap'],
+    up: ['stand', 'Stand'],
+    down: ['kneel', 'Kneel'],
+    left: ['mode', 'Mode'],
+    right: ['grenade', 'Grenade'],
+    leftStick: 'Move',
+    rightStick: 'Look',
+  },
+  car: {
+    lb: ['brake', 'Brake'],
+    rb: ['gas', 'Gas'],
+    a: ['boost', 'Boost'],
+    b: ['drift', 'Drift'],
+    x: ['horn', 'Horn'],
+    y: ['camera', 'Camera'],
+    up: ['reset', 'Reset'],
+    down: ['behind', 'Behind'],
+    left: ['peekLeft', 'Left'],
+    right: ['peekRight', 'Right'],
+    leftStick: 'Steer',
+    rightStick: 'Look',
+  },
+};

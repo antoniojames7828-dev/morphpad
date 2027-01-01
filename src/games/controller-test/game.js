@@ -410,7 +410,6 @@ class ControllerTest {
       aiming: this.aim > 0.5,
       viewers: null,
       signal: fps ? `${Math.round(fps)} FPS` : '',
-      micNote: 'SQUAD CHAT:\nOFF',
     };
   }
 

@@ -1,8 +1,9 @@
 import './gamepad.css';
-import { ICONS } from './icons.js';
+import { PAD_BUTTONS, SCHEMES } from './layout.js';
+import { PadRouter } from './PadRouter.js';
+import { GameBar } from './GameBar.js';
 import { PlayersHud } from './PlayersHud.js';
 import { Minimap } from './Minimap.js';
-import { formatCount } from './count.js';
 
 export const el = (className, html = '') => {
   const node = document.createElement('div');
@@ -11,49 +12,60 @@ export const el = (className, html = '') => {
   return node;
 };
 
+const LETTERS = { lb: 'LB', rb: 'RB', a: 'A', b: 'B', x: 'X', y: 'Y' };
+
 /**
- * What every on-screen controller shares: its buttons, touch handling, pause
- * button, live badge, map and the players. Each kind of game extends it.
+ * The MorphPad controller on screen: LB, RB, two sticks, d-pad, A B X Y, the
+ * bar along the top, the players and the map. Each kind of game extends it
+ * with its own display and says what the buttons do (see SCHEMES).
  *
- *   const pad = new SomePad({ onMenu });
+ *   const pad = new SomePad({ session, onMenu });
  *   parent.append(pad.element); pad.resize();
- *   each frame:  const input = pad.read();  pad.show({ ... });
+ *   each frame:  const input = pad.read(seconds);  pad.show({ ... });
  */
 export class TouchPad {
-  constructor({ buttons, router, onMenu, haptics = () => {}, maxPlayers, mapRange }) {
-    this.router = router;
+  constructor({ scheme, session, onMenu, haptics = () => {}, maxPlayers, mapRange, aimButtons, slides }) {
+    this.router = new PadRouter({ aimButtons, slides });
     this.haptics = haptics;
     this.shown = {};
     this.frameNumber = 0;
     this.buttonElements = new Map();
     this.element = el('gamepad');
-    for (const button of buttons) this.element.append(this.buildButton(button));
+
+    const words = SCHEMES[scheme];
+    // The lower left is for the left stick: it appears wherever the thumb lands.
+    this.stickZone = el('gp-zone gp-zone-stick');
+    this.stickZone.dataset.control = 'stick';
+    this.sticks = {
+      stick: this.buildStick('stick', 'gp-stick-left', words.leftStick),
+      turn: this.buildStick('turn', 'gp-stick-right', words.rightStick),
+    };
+    this.sticks.turn.element.dataset.control = 'turn';
+    this.element.append(this.stickZone, this.sticks.stick.element, this.sticks.turn.element);
+    for (const button of PAD_BUTTONS) this.element.append(this.buildButton(button, ...words[button.key]));
 
     this.players = new PlayersHud({ most: maxPlayers });
     this.minimap = new Minimap({ range: mapRange });
-    this.signal = el('gp-signal');
-    this.badge = el('gp-badge');
-    this.menuButton = document.createElement('button');
-    this.menuButton.className = 'gp-menu';
-    this.menuButton.dataset.ui = '';
-    this.menuButton.setAttribute('aria-label', 'Pause');
-    this.menuButton.innerHTML = ICONS.menu;
-    this.menuButton.addEventListener('click', () => onMenu?.());
-    this.element.append(this.players.element, this.minimap.canvas, this.signal, this.badge, this.menuButton);
+    this.bar = new GameBar({ session, onMenu, haptics });
+    this.element.append(this.players.element, this.minimap.canvas, this.bar.element);
     this.listen();
   }
 
-  buildButton(button) {
-    const node = el(`gp-button${button.tone ? ` gp-${button.tone}` : ''}`, ICONS[button.icon]);
-    node.dataset.control = button.id;
+  buildStick(name, className, word) {
+    const element = el(`gp-stick ${className}`, `<div class="gp-stick-note">${word}</div><div class="gp-stick-ring"><i></i><i></i><i></i><i></i></div><div class="gp-stick-knob"></div>`);
+    return { name, element, knob: element.querySelector('.gp-stick-knob'), note: element.querySelector('.gp-stick-note'), word };
+  }
+
+  buildButton({ key, side, x, y, width, height }, action, word) {
+    const node = el(`gp-button gp-on-${side} gp-key-${key}`);
+    const top = el('gp-letter', LETTERS[key] ?? '');
+    node.append(top, el('gp-word', word));
+    node.dataset.control = action;
+    node.dataset.key = key;
     node.setAttribute('role', 'button');
-    node.setAttribute('aria-label', button.label);
-    node.style.setProperty(`--${button.side}`, button.x);
-    node.style.setProperty('--bottom', button.y);
-    node.style.setProperty('--size', button.size);
-    node.classList.add(`gp-on-${button.side}`);
-    if (button.caption) node.append(el('gp-caption', button.caption));
-    this.buttonElements.set(button.id, node);
+    node.setAttribute('aria-label', `${LETTERS[key] ?? `D-pad ${key}`}: ${word}`);
+    for (const [name, value] of Object.entries({ [side]: x, bottom: y, width, height })) node.style.setProperty(`--${name}`, value);
+    this.buttonElements.set(action, node);
     return node;
   }
 
@@ -96,16 +108,40 @@ export class TouchPad {
   }
 
   /** A finger has just landed on a control. */
-  touched() {
-    this.haptics('tap');
+  touched(control, event) {
+    // Playing on puts away the card under the bar.
+    this.bar.close();
+    if (control === 'stick') {
+      const zone = this.element.getBoundingClientRect();
+      const { style } = this.sticks.stick.element;
+      style.left = `${event.clientX - zone.left}px`;
+      style.top = `${event.clientY - zone.top}px`;
+    } else if (control !== 'turn' && control !== 'look') {
+      this.haptics(control === 'fire' ? 'shot' : 'tap');
+    }
   }
 
   paintTouches() {
     for (const [id, node] of this.buttonElements) node.classList.toggle('is-down', this.router.isHeld(id));
+    for (const { name, element, knob, note, word } of Object.values(this.sticks)) {
+      const down = this.router.fingerOn(name) !== null;
+      element.classList.toggle('is-down', down);
+      if (down) continue;
+      element.style.left = '';
+      element.style.top = '';
+      knob.style.transform = '';
+      note.textContent = word;
+    }
   }
 
-  read() {
-    return this.router.takeFrame();
+  /** The player's input since the last call. Call once per frame. */
+  read(seconds = 0) {
+    for (const { name, element, knob } of Object.values(this.sticks)) {
+      if (!element.classList.contains('is-down')) continue;
+      const { x, y } = this.router.knob(name);
+      knob.style.transform = `translate(${x}px, ${y}px)`;
+    }
+    return this.router.takeFrame(seconds);
   }
 
   releaseAll() {
@@ -115,16 +151,18 @@ export class TouchPad {
 
   resize() {
     this.minimap.resize();
+    for (const { name, element } of Object.values(this.sticks)) this.router.radius[name] = element.offsetWidth * 0.34 || this.router.radius[name];
+    this.router.places.clear();
+    for (const [id, node] of this.buttonElements) {
+      const box = node.getBoundingClientRect();
+      this.router.places.set(id, { x: box.x + box.width / 2, y: box.y + box.height / 2, r: box.width * 0.56 });
+    }
   }
 
   /** Updates the display. Only touches the page when a value has changed. */
   show(hud) {
     this.frameNumber += 1;
-    this.set('signal', hud.signal ?? '', (value) => { this.signal.textContent = value; });
-    this.set('viewers', hud.viewers ?? null, (value) => {
-      this.badge.innerHTML = value === null ? 'NOT LIVE' : `<i></i>${formatCount(value)} LIVE`;
-      this.badge.classList.toggle('is-live', value !== null);
-    });
+    this.bar.show(hud);
     this.set('active', (hud.active ?? []).join(), () => {
       for (const [id, node] of this.buttonElements) node.classList.toggle('is-active', hud.active?.includes(id) ?? false);
     });

@@ -26,6 +26,8 @@ export const ICONS = {
   boost: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.800 1.800 5 13.300h5.700L9.300 22.200 19 9.700h-6.200z"/></svg>',
   camera: line('<path d="M3.500 8h4l1.500-2.500h6L16.500 8h4v11h-17z"/><circle cx="12" cy="13" r="3.300"/>'),
   horn: line('<path d="M4 9.500v5h3.500L16 19V5L7.500 9.500zM19 9.500a4 4 0 0 1 0 5" />'),
+  gear: line('<circle cx="12" cy="12" r="3.200"/><path d="M12 2.800v3M12 18.200v3M2.800 12h3M18.200 12h3M5.500 5.500l2.100 2.100M16.400 16.400l2.100 2.100M18.500 5.500l-2.100 2.100M7.600 16.400l-2.100 2.100"/>'),
+  invite: line('<circle cx="10" cy="8.500" r="3.700"/><path d="M3 20c.6-3.800 3.300-6 7-6 1.500 0 2.800.4 3.900 1M18 14v6M15 17h6"/>'),
   menu: line('<path d="M9 5.500v13M15 5.500v13" stroke-width="2.600"/>'),
   people: solid('<circle cx="15" cy="15" r="6.500"/><path d="M3 38c0-9 5-14 12-14s12 5 12 14z"/><circle cx="34" cy="15" r="6.500"/><path d="M30 38c0-6-1-9-3-11.500 2-1.700 4-2.500 7-2.500 7 0 12 5 12 14z"/>'),
   person: solid('<circle cx="24" cy="18" r="9"/><path d="M7 46c0-11 7-17 17-17s17 6 17 17z"/>'),

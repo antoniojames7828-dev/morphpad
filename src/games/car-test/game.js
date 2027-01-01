@@ -14,6 +14,7 @@ const CAMERAS = [
 const CHECKS = [
   ['left', 'Steer left'], ['right', 'Steer right'], ['gas', 'Gas'], ['brake', 'Brake'], ['reverse', 'Reverse'],
   ['drift', 'Drift'], ['boost', 'Boost'], ['camera', 'Camera'], ['horn', 'Horn'],
+  ['look', 'Look around'], ['reset', 'Reset'],
 ];
 const SMOKE = 16;
 const ease = (rate, seconds) => 1 - Math.exp(-rate * seconds);
@@ -113,9 +114,10 @@ class CarTest extends Street {
       this.view = (this.view + 1) % CAMERAS.length;
       this.fresh = true;
     }
+    if (input.pressed.has('reset')) this.backToRoad();
     this.horn.set(input.held.has('horn'));
     this.placeCar(seconds, input);
-    this.placeCamera(seconds);
+    this.placeCamera(seconds, input);
     this.updateSmoke(seconds);
     this.tick(input);
     this.checklist.update(seconds, input, speed);
@@ -135,6 +137,14 @@ class CarTest extends Street {
       viewers: null,
       signal: speed.fps ? `${Math.round(speed.fps)} FPS` : '',
     };
+  }
+
+  /** Puts the car back in the middle of the road, standing still. */
+  backToRoad() {
+    const { x, z, heading } = this.samples[this.near];
+    Object.assign(this.driver, { x, z, heading, forward: 0, sideways: 0 });
+    this.fresh = true;
+    this.checklist.mark('reset');
   }
 
   countLap(before, seconds) {
@@ -185,14 +195,26 @@ class CarTest extends Street {
     }
   }
 
-  placeCamera(seconds) {
+  /** How far the player is looking away from straight ahead, in radians. */
+  lookAround({ turn, held }, seconds) {
+    let want = -turn.x * 2.4;
+    if (held.has('peekLeft')) want = 1.3;
+    if (held.has('peekRight')) want = -1.3;
+    if (held.has('behind')) want = Math.PI;
+    if (Math.abs(want) > 0.5) this.checklist.mark('look');
+    this.peek = (this.peek ?? 0) + (want - (this.peek ?? 0)) * ease(held.has('behind') ? 40 : 9, seconds);
+    return this.peek;
+  }
+
+  placeCamera(seconds, input) {
     const { driver, camera } = this;
     const { behind, up, ahead, lift, pull } = CAMERAS[this.view];
     // Lean towards where the car is really going, so a drift shows the side.
     const slide = this.view === 2 ? 0 : Math.atan2(driver.sideways, Math.max(8, Math.abs(driver.forward))) * 0.6;
-    const facing = driver.heading + slide;
+    const peek = this.lookAround(input, seconds);
+    const facing = driver.heading + slide + peek;
     const want = this.look.set(driver.x - Math.sin(facing) * behind, up, driver.z - Math.cos(facing) * behind);
-    if (this.fresh || this.view === 2) camera.position.copy(want);
+    if (this.fresh || this.view === 2 || Math.abs(peek) > 0.05) camera.position.copy(want);
     else {
       // Follow along with the car first, then ease the rest.
       camera.position.x += driver.x - this.lastX;
@@ -202,7 +224,8 @@ class CarTest extends Street {
     this.fresh = false;
     this.lastX = driver.x;
     this.lastZ = driver.z;
-    camera.lookAt(driver.x + Math.sin(driver.heading) * ahead, lift, driver.z + Math.cos(driver.heading) * ahead);
+    const gaze = driver.heading + peek;
+    camera.lookAt(driver.x + Math.sin(gaze) * ahead, lift, driver.z + Math.cos(gaze) * ahead);
     const fov = (driver.boosting ? 70 : 56) + Math.min(8, Math.abs(driver.forward) * 0.14);
     camera.fov += (fov - camera.fov) * ease(5, seconds);
     camera.updateProjectionMatrix();

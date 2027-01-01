@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CarRouter, controlsUnder } from '../src/gamepad/CarRouter.js';
+import { PadRouter } from '../src/gamepad/PadRouter.js';
 import { steerFromTilt } from '../src/gamepad/tilt.js';
-import { CAR_BUTTONS } from '../src/gamepad/layout.js';
 import { CarBody } from '../src/games/car-test/CarBody.js';
 import { carTogether, TogetherTimer } from '../src/engine/Checklist.js';
 import { GAMES } from '../src/games/index.js';
@@ -81,25 +80,26 @@ it('gas gets you away from a head-on crash', () => {
 
 describe('car touches', () => {
   const pad = () => {
-    const router = new CarRouter();
-    for (const [id, x] of [['left', 0], ['right', 100], ['brake', 300], ['gas', 400], ['drift', 500], ['horn', 600]]) router.places.set(id, { x, y: 0, r: 40 });
+    const router = new PadRouter({ slides: { gas: ['drift', 'boost'] } });
+    for (const [id, x] of [['gas', 400], ['drift', 500], ['boost', 600], ['horn', 700]]) router.places.set(id, { x, y: 0, r: 40 });
     return router;
   };
 
   it('steers, drives and drifts with two thumbs', () => {
     const router = pad();
-    router.down(1, 'right');
-    router.down(2, 'gas');
+    router.down(1, 'stick', 0, 0);
+    router.move(1, 60, 0);
+    router.down(2, 'gas', 400, 0);
     router.move(2, 500, 0);
     const input = router.takeFrame();
-    expect(input.steer).toBe(1);
-    expect([...input.held].sort()).toEqual(['drift', 'gas', 'right']);
-    expect(carTogether(input)).toBe(true);
+    expect(input.move.x).toBeCloseTo(1);
+    expect([...input.held].sort()).toEqual(['drift', 'gas']);
+    expect(carTogether({ ...input, steer: 1 })).toBe(true);
   });
 
-  it('sliding back to gas ends the drift but not the gas', () => {
+  it('sliding off drift ends the drift but not the gas', () => {
     const router = pad();
-    router.down(1, 'gas');
+    router.down(1, 'gas', 400, 0);
     router.move(1, 500, 0);
     router.takeFrame();
     router.move(1, 400, 0);
@@ -109,19 +109,23 @@ describe('car touches', () => {
     expect(input.pressed.size).toBe(0);
   });
 
-  it('a steering thumb can slide across, and never honks by accident', () => {
-    expect(controlsUnder('left', 'right')).toEqual(['right']);
-    expect(controlsUnder('left', 'horn')).toEqual(['left']);
-    expect(controlsUnder('gas', 'brake')).toEqual(['brake']);
-    expect(controlsUnder('horn', 'gas')).toEqual(['horn']);
+  it('sliding never honks or changes anything else by accident', () => {
+    const router = pad();
+    router.down(1, 'gas', 400, 0);
+    router.move(1, 700, 0);
+    expect([...router.takeFrame().held]).toEqual(['gas']);
+    router.up(1);
+    router.down(1, 'horn', 700, 0);
+    router.move(1, 400, 0);
+    expect([...router.takeFrame().held]).toEqual(['horn']);
   });
 
   it('a quick tap is not lost, and a pause lets go', () => {
     const router = pad();
-    router.down(1, 'camera');
+    router.down(1, 'camera', 0, 0);
     router.up(1);
     expect(router.takeFrame().pressed.has('camera')).toBe(true);
-    router.down(1, 'gas');
+    router.down(1, 'gas', 400, 0);
     router.releaseAll();
     expect(router.takeFrame().held.size).toBe(0);
   });
@@ -161,14 +165,6 @@ it('the together check needs a moment of all three', () => {
   timer.update(0.1, { steer: 0, held: new Set(['gas']) });
   timer.update(0.3, input);
   expect(timer.update(0.4, input)).toBe(true);
-});
-
-it('car buttons are big enough on a 360 px high phone, gas the biggest', () => {
-  const gas = CAR_BUTTONS.find(({ id }) => id === 'gas');
-  for (const button of CAR_BUTTONS) {
-    expect(button.size * 3.6).toBeGreaterThan(44);
-    if (button !== gas) expect(button.size).toBeLessThan(gas.size);
-  }
 });
 
 it('every game names a known controller and at most ten players', () => {

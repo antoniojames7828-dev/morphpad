@@ -1,15 +1,17 @@
 import { TouchPad, el } from './TouchPad.js';
-import { CarRouter } from './CarRouter.js';
-import { CAR_BUTTONS } from './layout.js';
+import { stickVector } from './stick.js';
 import { Tilt } from './tilt.js';
 
 /** Without a reading after this long, the phone has no usable tilt sensor. */
 const TILT_WAIT_SECONDS = 2;
 
-/** The controller for car games: steering by buttons or tilt, pedals and extras. */
+/** Steering reaches full lock before the stick reaches its edge. */
+const FULL_LOCK = 0.85;
+
+/** The controller in car games: left stick or tilt steers, RB is gas, LB brakes. */
 export class CarPad extends TouchPad {
-  constructor({ buttons = CAR_BUTTONS, settings, ...options }) {
-    super({ ...options, buttons, router: new CarRouter(), mapRange: 62 });
+  constructor({ settings, ...options }) {
+    super({ ...options, scheme: 'car', mapRange: 62, slides: { gas: ['drift', 'boost'] } });
     this.settings = settings;
     this.tilt = new Tilt();
     this.lap = el('car-lap', '<span></span><small></small>');
@@ -36,29 +38,19 @@ export class CarPad extends TouchPad {
     else this.tilt.stop();
     this.releaseAll();
     this.element.classList.toggle('is-tilting', wantsTilt);
-    this.findPlaces();
-  }
-
-  findPlaces() {
-    this.router.places.clear();
-    for (const [id, node] of this.buttonElements) {
-      const box = node.getBoundingClientRect();
-      if (box.width) this.router.places.set(id, { x: box.x + box.width / 2, y: box.y + box.height / 2, r: box.width * 0.55 });
-    }
-  }
-
-  resize() {
-    super.resize();
-    this.findPlaces();
   }
 
   read(seconds = 0) {
     this.followSettings();
-    const input = super.read();
-    if (!this.tilting) return { ...input, tilting: false };
+    const input = super.read(seconds);
+    if (!this.tilting) {
+      // Only left and right count, so a thumb that drifts up still steers fully.
+      const steer = stickVector(this.router.offset('stick').x / FULL_LOCK, 0, this.router.radius.stick).x;
+      return { ...input, steer, tilting: false };
+    }
     if (!this.tilt.heard) {
       this.waited += seconds;
-      // No sensor: bring the buttons back rather than leave no steering at all.
+      // No sensor: bring the stick back rather than leave no steering at all.
       if (this.waited > TILT_WAIT_SECONDS) this.noSensor = true;
     }
     return { ...input, steer: this.tilt.value, tilting: true };

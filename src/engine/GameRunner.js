@@ -1,5 +1,5 @@
 import { controllerFor } from '../gamepad/index.js';
-import { SamplePlayers } from '../social/samplePlayers.js';
+import { SampleSession, SoloSession } from '../social/SampleSession.js';
 import { DynamicResolution } from './DynamicResolution.js';
 import { enterGameScreen, leaveGameScreen } from '../app/gameScreen.js';
 import { vibrate } from '../app/haptics.js';
@@ -34,11 +34,10 @@ export class GameRunner {
     try {
       const { create } = await this.manifest.load();
       if (this.closed) return;
-      this.pad = new Controller({ onMenu: () => this.pause(), haptics: vibrate, settings, maxPlayers: this.manifest.maxPlayers });
-      if (this.manifest.samplePlayers) {
-        this.crowd = new SamplePlayers();
-        this.pad.players.markPreview();
-      }
+      const most = this.manifest.maxPlayers;
+      this.session = this.manifest.samplePlayers ? new SampleSession({ most }) : new SoloSession({ most });
+      this.pad = new Controller({ session: this.session, onMenu: () => this.pause(), haptics: vibrate, settings, maxPlayers: most });
+      if (this.manifest.samplePlayers) this.pad.players.markPreview();
       this.element.append(this.pad.element);
       this.game = await create({
         canvas: this.element.querySelector('canvas'),
@@ -125,9 +124,10 @@ export class GameRunner {
   /** Who is playing, in every game: sample players for now, real ones later. */
   showPlayers(seconds) {
     this.clock += seconds;
+    this.session.update(this.clock);
     const { players } = this.pad;
-    players.element.classList.toggle('is-hidden', !settings.showPlayers || !this.crowd);
-    if (settings.showPlayers && this.crowd) players.update(this.crowd.update(this.clock), seconds);
+    players.element.classList.toggle('is-hidden', !settings.showPlayers || this.session.players.length === 0);
+    if (settings.showPlayers) players.update(this.session.players, seconds);
   }
 
   stopLoop() {
@@ -140,6 +140,7 @@ export class GameRunner {
     this.stopLoop();
     this.game.pause?.();
     this.pad.releaseAll();
+    this.pad.bar.close();
     this.menu.hidden = false;
   }
 
@@ -155,7 +156,7 @@ export class GameRunner {
   back() {
     if (!this.menu) this.close();
     else if (this.paused) this.resume();
-    else this.pause();
+    else if (!this.pad.bar.close()) this.pause();
   }
 
   close() {

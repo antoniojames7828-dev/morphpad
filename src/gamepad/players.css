@@ -1,16 +1,17 @@
 .players {
   position: absolute;
-  top: var(--safe-top);
-  left: var(--safe-left);
+  /* Beside LB, in the top left. */
+  top: calc(var(--safe-top) + var(--bar));
+  left: calc(var(--safe-left) + var(--u) * 24 + 12px);
   pointer-events: none;
 }
 .players * { pointer-events: none; }
 .players.is-hidden { display: none; }
-.players-grid { display: grid; grid-template-columns: repeat(5, 37px); gap: 3px 1px; }
+.players-grid { display: grid; grid-template-columns: repeat(5, 37px); gap: 1px; }
 .player { display: grid; justify-items: center; gap: 1px; }
 .player-face {
-  width: 24px;
-  height: 24px;
+  width: 23px;
+  height: 23px;
   font-size: 12px;
   opacity: .5;
   box-shadow: 0 0 0 1px rgb(255 255 255 / .35);
@@ -35,4 +36,6 @@
   transition: opacity .8s;
 }
 .is-quiet .player-name { opacity: 0; }
-.players-note { margin: 1px 0 0 4px; color: #ffb454; font-size: 9px; line-height: 10px; font-weight: 700; opacity: .85; text-shadow: 0 1px 2px #000; }
+.players-note { margin: 0 0 0 4px; color: #ffb454; font-size: 9px; line-height: 9px; font-weight: 700; opacity: .85; text-shadow: 0 1px 2px #000; }
+
+@media (max-width: 700px) { .players-grid { grid-template-columns: repeat(5, 29px); } }

@@ -1,6 +1,7 @@
 /** Turns a finger offset from the stick's centre into a movement vector. */
 export const STICK_DEAD_ZONE = 0.12;
-export const SPRINT_DISTANCE = 1.3;
+/** Pushed this far, the player runs. */
+export const SPRINT_DISTANCE = 0.96;
 
 /**
  * @param {number} dx pixels right of the centre

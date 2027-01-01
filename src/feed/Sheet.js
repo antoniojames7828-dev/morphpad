@@ -1,8 +1,11 @@
+import { face } from '../social/face.js';
+
 /** A panel that slides up from the bottom. Only one is open at a time. */
 let open = null;
 
-/** @param {{title:string, text?:string, actions:Array<{label:string, quiet?:boolean, danger?:boolean, run?:Function}>}} options */
-export function showSheet({ title, text = '', actions }) {
+/** @param {{title:string, text?:string, actions:Array<{label:string, quiet?:boolean, danger?:boolean, run?:Function}>,
+ *   people?:Array<{person:object, done:boolean, run:Function}>}} options */
+export function showSheet({ title, text = '', people = [], actions }) {
   closeSheet();
   const before = document.activeElement;
   const element = document.createElement('div');
@@ -19,6 +22,22 @@ export function showSheet({ title, text = '', actions }) {
     const body = document.createElement('p');
     body.textContent = text;
     card.append(body);
+  }
+  if (people.length) {
+    const list = document.createElement('div');
+    list.className = 'sheet-people';
+    for (const { person, done, run } of people) {
+      const button = document.createElement('button');
+      const note = document.createElement('small');
+      const show = (sent) => { note.textContent = sent ? 'Invited' : 'Invite'; button.disabled = sent; };
+      const name = document.createElement('span');
+      name.textContent = person.name.split(' ')[0];
+      button.append(face(person), name, note);
+      button.addEventListener('click', () => { run(); show(true); });
+      show(done);
+      list.append(button);
+    }
+    card.append(list);
   }
   for (const action of actions) {
     const button = document.createElement('button');

@@ -11,7 +11,7 @@ const heading = (text) => `<h3 class="settings-heading">${text}</h3>`;
 const SHOOTER = slider('lookSpeed', 'Look speed', 0.3, 2.5) + tick('invertLook', 'Flip up and down when looking');
 const CAR = `
   <div class="setting" role="radiogroup" aria-label="Steering"><span>Steering</span>
-    <span class="choice"><label><input type="radio" name="steering" value="buttons" /><b>Buttons</b></label>
+    <span class="choice"><label><input type="radio" name="steering" value="stick" /><b>Stick</b></label>
     <label><input type="radio" name="steering" value="tilt" /><b>Tilt phone</b></label></span></div>
   ${slider('tiltSpeed', 'Tilt sensitivity', 0.5, 2)}`;
 const SHARED = tick('showPlayers', 'Show players on screen') + tick('vibration', 'Vibration');

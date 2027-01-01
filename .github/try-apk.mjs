@@ -78,15 +78,12 @@ say('opened the controller test');
 let ready = false;
 for (let i = 0; i < 120 && !ready; i += 1) {
   await wait(1000);
-  ready = await evaluate("innerWidth > innerHeight && !!document.querySelector('.gp-fire') && !document.querySelector('.game-message') && /FPS/.test(document.querySelector('.checks-numbers')?.textContent ?? '')");
+  ready = await evaluate("innerWidth > innerHeight && !!document.querySelector('[data-key=rb]') && !document.querySelector('.game-message') && /FPS/.test(document.querySelector('.checks-numbers')?.textContent ?? '')");
 }
 if (!ready) throw new Error(`The controller test did not open: ${await evaluate('innerWidth + "x" + innerHeight + " " + document.body.innerText')}`);
 
 say('the game is running');
-const spots = await evaluate(`(() => {
-  const fire = document.querySelector('.gp-fire').getBoundingClientRect();
-  return { stick: [innerWidth * 0.15, innerHeight * 0.75], look: [innerWidth * 0.6, innerHeight * 0.65], fire: [fire.x + fire.width / 2, fire.y + fire.height / 2] };
-})()`);
+const spots = { stick: await middle('.gp-stick-left'), look: await middle('.gp-stick-right'), fire: await middle('[data-key=rb]') };
 const points = (push, turn) => [
   { id: 1, x: spots.stick[0], y: spots.stick[1] - push },
   { id: 2, x: spots.look[0] + turn, y: spots.look[1] },
@@ -119,7 +116,7 @@ await evaluate("document.querySelector('.gp-menu').click(), document.querySelect
 await wait(3000);
 await evaluate("document.querySelector('[data-play=car-test]').click()");
 await until('the car test is running', "innerWidth > innerHeight && !!document.querySelector('.car-speed') && !document.querySelector('.game-message') && document.querySelectorAll('.player').length === 10");
-const gas = await middle('.gp-gas');
+const gas = await middle('[data-key=rb]');
 await finger('touchStart', ...gas);
 await until('the car drives', "Number(document.querySelector('.car-speed b').textContent) > 30", 120);
 execSync('adb exec-out screencap -p > shots/7-car.png');

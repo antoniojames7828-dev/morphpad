@@ -1,7 +1,7 @@
 export const CAR_TEST = {
   id: 'car-test',
   name: 'Car test',
-  version: '1.0.0',
+  version: '1.1.0',
   orientation: 'landscape',
   maxPlayers: 10,
   controls: 'car',

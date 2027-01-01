@@ -19,7 +19,7 @@ export class Feed {
     this.element.className = 'feed';
     this.element.innerHTML = `<div class="feed-rooms" tabindex="-1"></div>
       <div class="feed-empty" hidden><h1>No rooms here yet</h1><p>Follow a host in For you, and their rooms show up here.</p><button class="button">Go to For you</button></div>
-      <div class="feed-top"><div class="feed-brand">${LOGO}</div>
+      <div class="feed-top"><div class="feed-brand">${LOGO}<b>MorphPad</b></div>
         <div class="feed-modes" role="tablist"><button role="tab" data-mode="following">Following</button><button role="tab" data-mode="all">For you</button></div></div>`;
     this.scroller = this.element.firstElementChild;
     this.empty = this.element.querySelector('.feed-empty');

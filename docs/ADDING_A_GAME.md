@@ -35,14 +35,14 @@ Then add it to the list in `src/games/index.js`.
 
 `pause()` is optional: stop any sound here.
 
-The app shows who is playing (small photos, top left) in every game. A game does not draw them; keep that corner free of anything important.
+The app draws the controller, the top bar and the players (small photos, top left) in every game. A game does not draw them; keep the edges free of anything important. All controllers share one layout: what each button does in each kind of game is in `SCHEMES` in `src/gamepad/layout.js`.
 
 ### Input from the shooter controller
 
 | Field | Meaning |
 | --- | --- |
-| `move` | `x` right, `y` forward, length 0 to 1, and `sprint` |
-| `look` | Pixels the looking finger moved since the last frame |
+| `move` | Left stick: `x` right, `y` forward, length 0 to 1, and `sprint` at full push |
+| `look` | How far to turn the view since the last frame, from the right stick or swiping |
 | `held` | Buttons that are down now |
 | `pressed`, `released` | Buttons that changed since the last frame |
 | `touches` | Fingers on the screen |
@@ -53,8 +53,9 @@ Use `pressed` for single actions: it also catches taps shorter than one frame. B
 
 | Field | Meaning |
 | --- | --- |
-| `steer` | -1 full left to 1 full right, from the buttons or from tilting |
-| `held` | `gas`, `brake`, `drift`, `boost`, `camera`, `horn` (and `left`, `right`) |
+| `steer` | -1 full left to 1 full right, from the left stick or from tilting |
+| `turn` | Right stick, `x` and `y` from -1 to 1, for looking around |
+| `held` | `gas`, `brake`, `drift`, `boost`, `camera`, `horn`, `reset`, `behind`, `peekLeft`, `peekRight` |
 | `pressed`, `released` | As above |
 | `tilting` | `true` while the phone steers |
 
@@ -62,11 +63,10 @@ Use `pressed` for single actions: it also catches taps shorter than one frame. B
 
 ### What `frame` returns
 
-Both controllers: `signal` (small green text), `map`, `active` (buttons to highlight) and `viewers` (a real count, or `null` when not live).
+Both controllers: `signal` (small green text in the top bar), `map`, `active` (buttons to highlight) and `viewers` (a real count, or `null` when not live).
 
 Car: `speed` (km/h), `gear` (`D` or `R`), `boost` (0 to 1), `wheel` (-1 to 1), `lap` and `lapNote` (text at the top). Its `map` has a `road`: `{width, points: [[x, z]]}`.
 
-Shooter: 
-`health` (0 to 100), `ammo`, `magazine` (a full one), `reserve`, `ammoNote` (the small line, such as the calibre), `fireMode`, `aiming`, `hit`, `heading` (degrees from north), `objective` (`{bearing, text}`), `pings` (`[{bearing}]`), `map` (`{x, z, heading, walls, dots}`), and `micNote`.
+Shooter: `health` (0 to 100), `ammo`, `magazine` (a full one), `reserve`, `ammoNote` (the small line, such as the calibre), `fireMode`, `aiming`, `hit`, `heading` (degrees from north), `objective` (`{bearing, text}`), `pings` (`[{bearing}]`), `map` (`{x, z, heading, walls, dots}`).
 
 `performance` is `{ fps, scale, elapsed }`; `elapsed` is the real time since the last frame, while `seconds` is never more than 0.05. If `scale` is at its lowest (0.65) and `fps` is still low, switch to simpler surfaces, as the controller test does.

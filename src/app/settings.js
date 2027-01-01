@@ -1,5 +1,5 @@
 const KEY = 'morphpad.settings';
-const DEFAULTS = { lookSpeed: 1, invertLook: false, vibration: true, steering: 'buttons', tiltSpeed: 1, showPlayers: true };
+const DEFAULTS = { lookSpeed: 1, invertLook: false, vibration: true, steering: 'stick', tiltSpeed: 1, showPlayers: true };
 
 const between = (value, low, high, fallback) => (value >= low && value <= high ? value : fallback);
 
@@ -10,7 +10,7 @@ function load() {
       lookSpeed: between(saved.lookSpeed, 0.3, 2.5, DEFAULTS.lookSpeed),
       invertLook: saved.invertLook === true,
       vibration: saved.vibration !== false,
-      steering: saved.steering === 'tilt' ? 'tilt' : 'buttons',
+      steering: saved.steering === 'tilt' ? 'tilt' : 'stick',
       tiltSpeed: between(saved.tiltSpeed, 0.5, 2, DEFAULTS.tiltSpeed),
       showPlayers: saved.showPlayers !== false,
     };

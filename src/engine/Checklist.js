@@ -41,9 +41,9 @@ export class Checklist {
     this.together = new TogetherTimer(together);
     this.mostTouches = 0;
     this.element = document.createElement('div');
-    this.element.className = 'checks is-open';
+    this.element.className = 'checks';
     this.element.innerHTML = `
-      <button class="checks-toggle" data-ui aria-expanded="true">${ICONS.checklist}<span></span></button>
+      <button class="checks-toggle" data-ui aria-expanded="false" aria-label="Checklist">${ICONS.checklist}<span></span></button>
       <div class="checks-body">
         <div class="checks-together">${label}</div>
         <div class="checks-list">${checks.map(([id, name]) => `<span data-check="${id}">${name}</span>`).join('')}</div>
