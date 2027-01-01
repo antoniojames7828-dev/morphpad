@@ -20,6 +20,8 @@ export function nextIn(from, boxes, direction) {
     const ahead = (box.x - from.x) * dx + (box.y - from.y) * dy;
     const aside = Math.abs((box.x - from.x) * dy) + Math.abs((box.y - from.y) * dx);
     if (ahead < 4) return;
+    // Sideways stays in the same row, so holding right never lands rows away.
+    if (dx && aside > ahead) return;
     const cost = ahead + aside * 2.2;
     if (cost < least) {
       least = cost;
@@ -122,8 +124,9 @@ export class PadMenu {
     this.current.click();
   }
 
-  /** Takes the marker away when the gamepad is gone. */
+  /** Takes the marker away during a game or when the gamepad is gone. */
   clear() {
+    if (!this.layer) return;
     this.focus(null);
     this.layer = null;
   }

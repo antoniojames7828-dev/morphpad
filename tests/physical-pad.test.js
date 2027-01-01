@@ -168,5 +168,7 @@ describe('games and menus', () => {
     expect(nextIn(boxes[1], boxes, 'right')).toBe(3);
     expect(nextIn(boxes[0], boxes, 'down')).toBe(2);
     expect(nextIn(boxes[0], boxes, 'up')).toBe(-1);
+    // From the last button of a row, right does not jump to a tick-box rows above.
+    expect(nextIn({ x: 300, y: 300 }, [{ x: 360, y: 100 }], 'right')).toBe(-1);
   });
 });

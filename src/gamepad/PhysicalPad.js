@@ -72,13 +72,14 @@ export class PhysicalPad extends EventTarget {
     return this.index !== null;
   }
 
-  /** Watches for gamepads, and calls `menu` every frame while nothing is being played. */
-  start(menu) {
+  /** Watches for gamepads, and calls `menu` every frame while nothing is being played, `playing` while a game is. */
+  start(menu, playing) {
     const tick = () => {
       this.sample();
       if (this.connected) {
         for (const key of SYSTEM) if (this.pressed.delete(key)) this.dispatchEvent(Object.assign(new Event('system'), { key }));
-        if (!this.isPlaying()) menu(this);
+        if (this.isPlaying()) playing();
+        else menu(this);
       }
       const any = [...this.list()].some(Boolean);
       this.request = any || this.connected ? requestAnimationFrame(tick) : null;

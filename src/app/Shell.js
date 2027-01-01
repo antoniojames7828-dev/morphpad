@@ -72,7 +72,7 @@ export class Shell {
       }
       name = physicalPad.name ?? name;
     });
-    physicalPad.start((pad) => menu.update(pad));
+    physicalPad.start((pad) => menu.update(pad), () => menu.clear());
   }
 
   /** The red number on the Inbox tab. */
