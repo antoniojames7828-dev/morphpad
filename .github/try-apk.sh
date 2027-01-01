@@ -30,6 +30,9 @@ adb install -r morphpad-debug.apk
 adb logcat -c
 adb shell am start -W -n "$package/.MainActivity"
 sleep 15
+# The phone's own launcher is too slow here and puts "not responding" over the app.
+adb shell am force-stop com.google.android.apps.nexuslauncher
+adb shell dumpsys window | grep mCurrentFocus
 
 adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof "$package" | tr -d '\r')"
 node .github/try-apk.mjs
