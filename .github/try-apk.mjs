@@ -62,9 +62,15 @@ await wait(3000);
 // Android's own swipe, in real screen pixels. Long and slow, because without a
 // graphics chip this phone notices only two or three points of a quick one.
 say(`before the swipe: ${JSON.stringify(await evaluate("({ page: innerHeight, room: document.querySelector('.room').offsetHeight, at: document.querySelector('.feed-rooms').scrollTop })"))}`);
-execSync('adb shell input swipe 300 1150 300 150 900');
-await wait(4000);
-say(`after the swipe: ${await evaluate("document.querySelector('.feed-rooms').scrollTop")}`);
+// It sometimes misses a whole swipe, so try up to three times and say how many it took.
+const room = () => evaluate("Math.round(document.querySelector('.feed-rooms').scrollTop / document.querySelector('.room').offsetHeight)");
+let swipes = 0;
+while (swipes < 3 && await room() === 0) {
+  swipes += 1;
+  execSync('adb shell input swipe 300 1150 300 150 900');
+  for (let second = 0; second < 15 && await room() === 0; second += 1) await wait(1000);
+}
+say(`swipes needed: ${swipes}`);
 say(`on top: ${execSync('adb shell dumpsys window | grep mCurrentFocus').toString().trim()}`);
 await until('swiped to the second room', "Math.round(document.querySelector('.feed-rooms').scrollTop / document.querySelector('.room').offsetHeight) === 1", 60);
 await until('the second room is live', "!!document.querySelectorAll('.room')[1].querySelector('canvas.is-live')");
