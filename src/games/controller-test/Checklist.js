@@ -69,6 +69,6 @@ export class Checklist {
     if (this.nextPaint > 0) return;
     this.nextPaint = 0.25;
     const fps = performanceNow.fps ? Math.round(performanceNow.fps) : '--';
-    this.numbers.textContent = `${input.touches} fingers (most ${this.mostTouches}) · ${fps} FPS · ${Math.round(performanceNow.scale * 100)}%`;
+    this.numbers.textContent = `${input.touches} ${input.touches === 1 ? 'finger' : 'fingers'} (most ${this.mostTouches}) · ${fps} FPS · ${Math.round(performanceNow.scale * 100)}%${performanceNow.simple ? ' · light' : ''}`;
   }
 }

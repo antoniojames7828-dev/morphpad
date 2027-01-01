@@ -13,6 +13,13 @@ const el = (className, html = '') => {
   return node;
 };
 
+/** 940, 1.4K, 2.1M: short enough for the live badge. */
+export function formatCount(value) {
+  if (value < 1000) return String(value);
+  const [size, unit] = value < 999_950 ? [1000, 'K'] : [1_000_000, 'M'];
+  return `${(value / size).toFixed(1).replace(/\.0$/, '')}${unit}`;
+}
+
 /**
  * The touch gamepad and its heads-up display.
  *
@@ -39,12 +46,12 @@ export class Gamepad {
     look.dataset.control = 'look';
     this.stickZone = el('gp-zone gp-zone-stick');
     this.stickZone.dataset.control = 'stick';
-    this.stick = el('gp-stick', '<div class="gp-stick-run">RUN</div><div class="gp-stick-ring"></div><div class="gp-stick-knob"></div>');
+    this.stick = el('gp-stick', '<div class="gp-stick-run">RUN</div><div class="gp-stick-ring"><i></i><i></i><i></i><i></i></div><div class="gp-stick-knob"></div>');
     this.knob = this.stick.querySelector('.gp-stick-knob');
     this.element.append(look, this.stickZone, this.stick);
 
     for (const button of buttons) {
-      const node = el(`gp-button${button.tone ? ` gp-${button.tone}` : ''}`, `${ICONS[button.icon]}<span>${button.label}</span>`);
+      const node = el(`gp-button${button.tone ? ` gp-${button.tone}` : ''}`, ICONS[button.icon]);
       node.dataset.control = button.id;
       node.setAttribute('role', 'button');
       node.setAttribute('aria-label', button.label);
@@ -67,18 +74,24 @@ export class Gamepad {
     this.menuButton.innerHTML = ICONS.menu;
     this.menuButton.addEventListener('click', () => onMenu?.());
     const topLeft = el('gp-top-left');
-    topLeft.append(this.menuButton, this.badge);
+    topLeft.append(this.squad.element, this.badge);
+    this.mic = el('gp-mic', `${ICONS.mic}<span></span>`);
 
     this.objective = el('gp-objective');
+    this.signal = el('gp-signal');
+    this.modeNote = el('gp-mode-note');
+    this.buttonElements.get('mode')?.append(this.modeNote);
     this.crosshair = el('gp-crosshair', '<i></i><i></i><i></i><i></i>');
     this.vitals = el('gp-vitals', `
-      <div class="gp-health"><b></b><div class="gp-health-bar"><i></i></div></div>
-      <div class="gp-ammo"><b></b><span></span></div>`);
-    this.healthText = this.vitals.querySelector('.gp-health b');
-    this.healthBar = this.vitals.querySelector('.gp-health-bar i');
+      <div class="gp-ammo"><div><b></b><span></span></div><small></small></div>
+      <div class="gp-bars"><div>${ICONS.bullets}<i class="gp-bar gp-bar-ammo"><u></u></i></div>
+      <div>${ICONS.health}<i class="gp-bar gp-bar-health"><u></u></i></div></div>`);
     this.ammoText = this.vitals.querySelector('.gp-ammo b');
-    this.ammoNote = this.vitals.querySelector('.gp-ammo span');
-    this.element.append(this.compass.canvas, this.objective, this.minimap.canvas, this.squad.element, topLeft, this.crosshair, this.vitals);
+    this.reserveText = this.vitals.querySelector('.gp-ammo span');
+    this.ammoNote = this.vitals.querySelector('.gp-ammo small');
+    this.ammoBar = this.vitals.querySelector('.gp-bar-ammo u');
+    this.healthBar = this.vitals.querySelector('.gp-bar-health u');
+    this.element.append(this.compass.canvas, this.objective, this.signal, this.minimap.canvas, topLeft, this.menuButton, this.mic, this.crosshair, this.vitals);
   }
 
   listen() {
@@ -161,23 +174,25 @@ export class Gamepad {
   show(hud) {
     this.frameNumber += 1;
     this.set('health', hud.health, (value) => {
-      this.healthText.textContent = value;
       this.healthBar.style.transform = `scaleX(${value / 100})`;
       this.vitals.classList.toggle('is-hurt', value <= 30);
     });
     this.set('ammo', hud.ammo, (value) => {
       this.ammoText.textContent = value;
+      this.ammoBar.style.transform = `scaleX(${hud.magazine ? value / hud.magazine : 0})`;
       this.vitals.classList.toggle('is-empty', value === 0);
     });
     this.set('ammoNote', hud.ammoNote, (value) => { this.ammoNote.textContent = value; });
+    this.set('reserve', hud.reserve, (value) => { this.reserveText.textContent = `/ ${value}`; });
+    this.set('signal', hud.signal ?? '', (value) => { this.signal.textContent = value; });
+    this.set('micNote', hud.micNote ?? '', (value) => { this.mic.querySelector('span').textContent = value; });
     this.set('objectiveText', hud.objective?.text ?? '', (value) => { this.objective.textContent = value; });
     this.set('viewers', hud.viewers ?? null, (value) => {
-      this.badge.innerHTML = value === null ? '<em>Not live</em>' : `${ICONS.eye}<span>${Number(value)}</span>`;
+      this.badge.innerHTML = value === null ? 'NOT LIVE' : `<i></i>${formatCount(value)} LIVE`;
       this.badge.classList.toggle('is-live', value !== null);
     });
     this.set('fireMode', hud.fireMode, (value) => {
-      const label = this.buttonElements.get('mode')?.querySelector('span');
-      if (label) label.textContent = value;
+      this.modeNote.textContent = value;
     });
     this.set('active', (hud.active ?? []).join(), () => {
       for (const [id, node] of this.buttonElements) node.classList.toggle('is-active', hud.active?.includes(id) ?? false);

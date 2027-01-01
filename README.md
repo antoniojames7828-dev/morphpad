@@ -2,7 +2,7 @@
 
 An Android gaming app that feels like a live-video feed. People watch others play, join them in co-op, and play alone. The full plan is in [CLAUDE.md](CLAUDE.md).
 
-**Now:** step 1 of the build order. The app opens, and a touch gamepad can be tried on a rooftop target range. There is no server yet, so the Home, Go Live and Following tabs only say what is coming.
+**Now:** step 1 of the build order. The app opens, and a touch gamepad can be tried on a target range in a rain-soaked ruin. There is no server yet, so the Home, Go Live and Following tabs only say what is coming.
 
 ## Get the app on a phone
 

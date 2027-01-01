@@ -1,7 +1,8 @@
 import { GameRunner } from '../engine/GameRunner.js';
 import { GAMES } from '../games/index.js';
 import { settingsForm } from './settingsForm.js';
-import { TAB_ICONS, LOGO } from './icons.js';
+import { TAB_ICONS } from './icons.js';
+import { LOGO } from './logo.js';
 
 const TABS = [
   { id: 'home', label: 'Home' },
@@ -44,7 +45,7 @@ export class Shell {
   }
 
   home() {
-    this.screen.innerHTML = `<div class="brand">${LOGO}<span>MorphPad</span></div>${message(
+    this.screen.innerHTML = `<div class="brand">${LOGO}<span><b>Morph</b>Pad</span></div>${message(
       'Nobody is live yet',
       'Live rooms will fill this screen once accounts and going live are built. Until then, try the controls.',
       '<button class="button" data-play="controller-test">Open controller test</button>',

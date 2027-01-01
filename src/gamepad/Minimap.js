@@ -1,4 +1,4 @@
-/** Round map that turns with the player. World units are metres; +z is south. */
+/** Square map that turns with the player. World units are metres; +z is south. */
 export class Minimap {
   constructor({ range = 22 } = {}) {
     this.range = range;
@@ -22,17 +22,17 @@ export class Minimap {
     const scale = half / this.range;
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     c.clearRect(0, 0, size, size);
+    c.fillStyle = 'rgba(28, 32, 35, .78)';
+    c.fillRect(0, 0, size, size);
     c.save();
     c.beginPath();
-    c.arc(half, half, half, 0, Math.PI * 2);
+    c.rect(0, 0, size, size);
     c.clip();
-    c.fillStyle = 'rgba(15, 23, 42, 0.72)';
-    c.fillRect(0, 0, size, size);
     c.translate(half, half);
     c.rotate((-heading * Math.PI) / 180);
     c.scale(scale, scale);
     c.translate(-x, -z);
-    c.fillStyle = 'rgba(148, 163, 184, 0.55)';
+    c.fillStyle = 'rgba(205, 210, 212, .34)';
     for (const wall of walls) c.fillRect(wall.x - wall.w / 2, wall.z - wall.d / 2, wall.w, wall.d);
     for (const dot of dots) {
       c.fillStyle = dot.color;
@@ -41,12 +41,27 @@ export class Minimap {
       c.fill();
     }
     c.restore();
-    c.fillStyle = '#06b6d4';
+    c.strokeStyle = 'rgba(255, 255, 255, .17)';
+    c.lineWidth = 1;
+    for (const ring of [0.33, 0.66, 0.97]) {
+      c.beginPath();
+      c.arc(half, half, half * ring, 0, Math.PI * 2);
+      c.stroke();
+    }
+    const view = c.createLinearGradient(0, half, 0, half * 0.15);
+    view.addColorStop(0, 'rgba(255, 255, 255, .3)');
+    view.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    c.fillStyle = view;
+    c.beginPath();
+    c.moveTo(half, half);
+    c.arc(half, half, half * 0.85, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5);
+    c.fill();
+    c.fillStyle = '#ffffff';
     c.beginPath();
     c.moveTo(half, half - 6);
-    c.lineTo(half + 4.500, half + 5);
-    c.lineTo(half, half + 2.500);
-    c.lineTo(half - 4.500, half + 5);
+    c.lineTo(half + 4.5, half + 5);
+    c.lineTo(half, half + 2.5);
+    c.lineTo(half - 4.5, half + 5);
     c.fill();
   }
 }

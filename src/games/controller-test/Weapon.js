@@ -2,8 +2,8 @@ export const MODE_LABELS = { auto: 'Auto', burst: 'Burst', single: 'Single' };
 
 /** Magazine, fire modes and reload. Counts shots; the game draws them. */
 export class Weapon {
-  constructor({ name, magazine, reserve, interval, reloadTime, modes, kick }) {
-    Object.assign(this, { name, magazine, reserve, interval, reloadTime, modes, kick });
+  constructor({ name, round = '', magazine, reserve, interval, reloadTime, modes, kick }) {
+    Object.assign(this, { name, round, magazine, reserve, interval, reloadTime, modes, kick });
     this.ammo = magazine;
     this.modeIndex = 0;
     this.cooldown = 0;

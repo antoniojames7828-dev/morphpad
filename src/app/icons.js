@@ -7,6 +7,3 @@ export const TAB_ICONS = {
   following: svg('<circle cx="9" cy="8.500" r="3.500"/><path d="M2.800 19.500c.6-3.400 3-5.300 6.200-5.300s5.600 1.900 6.200 5.300M16 5.400a3.500 3.500 0 0 1 0 6.200M18 14.800c1.800.8 2.900 2.400 3.200 4.700"/>'),
   profile: svg('<circle cx="12" cy="8" r="4"/><path d="M4.500 20c.7-3.900 3.600-6 7.500-6s6.800 2.100 7.500 6"/>'),
 };
-
-export const LOGO = `<svg viewBox="0 0 48 48" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M9 37V17l15 14" stroke="#06B6D4"/><path d="M24 31l15-14v20" stroke="#10B981"/></svg>`;

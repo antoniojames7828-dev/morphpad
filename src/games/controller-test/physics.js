@@ -1,10 +1,11 @@
-/** Simple solid boxes: {x, z, w, d, h}, standing on the roof at y = 0. */
+/** Solid boxes: {x, z, w, d, h, y}. `h` is the top, `y` the bottom (0 if left out). */
 const STEP_UP = 0.35;
+const BODY_HEIGHT = 1.8;
 
 /** Pushes a round body out of any box it overlaps, unless it is above the box. */
-export function pushOut(position, radius, boxes) {
+export function pushOut(position, radius, boxes, height = BODY_HEIGHT) {
   for (const box of boxes) {
-    if (position.y >= box.h - STEP_UP) continue;
+    if (position.y >= box.h - STEP_UP || (box.y ?? 0) >= position.y + height) continue;
     const halfW = box.w / 2;
     const halfD = box.d / 2;
     const dx = position.x - box.x;

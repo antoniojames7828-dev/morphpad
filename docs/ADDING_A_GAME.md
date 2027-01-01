@@ -46,4 +46,6 @@ Use `pressed` for single actions: it also catches taps shorter than one frame. B
 
 ### What `frame` returns
 
-`health` (0 to 100), `ammo`, `ammoNote`, `fireMode`, `active` (buttons to highlight), `aiming`, `hit`, `heading` (degrees from north), `objective` (`{bearing, text}`), `pings` (`[{bearing}]`), `map` (`{x, z, heading, walls, dots}`), `squad` (`[{id, name, note, level}]`) and `viewers` (a real count, or `null` when not live).
+`health` (0 to 100), `ammo`, `magazine` (a full one), `reserve`, `ammoNote` (the small line, such as the calibre), `fireMode`, `active` (buttons to highlight), `aiming`, `hit`, `heading` (degrees from north), `objective` (`{bearing, text}`), `pings` (`[{bearing}]`), `signal` (the green text by the compass), `map` (`{x, z, heading, walls, dots}`), `squad` (`[{id, name, note, level}]`), `micNote` and `viewers` (a real count, or `null` when not live).
+
+`performance` is `{ fps, scale }`. If `scale` is at its lowest (0.65) and `fps` is still low, switch to simpler surfaces, as the controller test does.

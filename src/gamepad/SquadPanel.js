@@ -1,4 +1,6 @@
-const BARS = 9;
+import { ICONS } from './icons.js';
+
+const BARS = 30;
 
 /**
  * Who is in the squad, with a voice waveform each. `level` is 0..1 from that
@@ -36,7 +38,11 @@ export class SquadPanel {
     wave.className = 'gp-wave';
     const bars = Array.from({ length: BARS }, () => wave.appendChild(document.createElement('i')));
     const name = document.createElement('span');
-    element.append(wave, name);
+    name.className = 'gp-squad-name';
+    const face = document.createElement('span');
+    face.className = 'gp-squad-face';
+    face.innerHTML = ICONS.person;
+    element.append(face, name, wave);
     this.element.append(element);
     const row = { element, name, bars };
     this.rows.set(id, row);
@@ -48,7 +54,7 @@ export class SquadPanel {
       const level = this.levels.get(id);
       row.element.classList.toggle('is-talking', level > 0.05);
       row.bars.forEach((bar, index) => {
-        const ripple = 0.55 + 0.45 * Math.sin(time * 11 + index * 1.7);
+        const ripple = 0.5 + 0.3 * Math.sin(time * 11 + index * 1.7) + 0.2 * Math.sin(time * 17 - index * 2.9);
         const next = level ? Math.max(0.12, Math.min(1, level * ripple)).toFixed(2) : '0.12';
         if (bar.dataset.h !== next) {
           bar.dataset.h = next;
