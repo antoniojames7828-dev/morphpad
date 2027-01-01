@@ -9,6 +9,8 @@ finish() {
   adb logcat -d > shots/logcat.txt || true
   if [ "$code" -ne 0 ]; then
     adb exec-out screencap -p > shots/failed.png || true
+    echo '--- what was on top'
+    adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
     echo '--- what the phone reported'
     grep -E 'Capacitor|chromium|AndroidRuntime|ANR in|GameScreen' shots/logcat.txt | tail -60 || true
   fi
@@ -19,6 +21,10 @@ trap finish EXIT
 adb shell wm size 720x1560
 adb shell wm density 320
 adb shell settings put secure show_ime_with_hard_keyboard 1
+# Slow system apps must not put their own messages over ours.
+adb shell settings put global hide_error_dialogs 1
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
 
 adb install -r morphpad-debug.apk
 adb logcat -c
