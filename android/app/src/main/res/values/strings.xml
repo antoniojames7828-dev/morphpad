@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MorphPad</string>
+    <string name="title_activity_main">MorphPad</string>
+    <string name="package_name">com.morphpad.gaminghub</string>
+    <string name="custom_url_scheme">com.morphpad.gaminghub</string>
+</resources>

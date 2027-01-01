@@ -1,0 +1,9 @@
+{
+  "appId": "com.morphpad.gaminghub",
+  "appName": "MorphPad",
+  "webDir": "dist",
+  "backgroundColor": "#0F172A",
+  "plugins": {
+    "SystemBars": { "style": "DARK", "initialViewportFitValueHint": "cover" }
+  }
+}
