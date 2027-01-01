@@ -77,14 +77,27 @@ await until('the second room is live', "!!document.querySelectorAll('.room')[1].
 execSync('adb exec-out screencap -p > shots/3-second-room.png');
 // The phone's height changes in the middle of a swipe, as when its bars slide
 // away. The feed must still finish the swipe.
-await evaluate("document.querySelector('.feed-rooms').scrollTo({ top: document.querySelector('.room').offsetHeight * 1.5 })");
-execSync('adb shell wm size 720x1500');
+const before = await room();
+await evaluate(`(() => {
+  const rooms = document.querySelector('.feed-rooms');
+  const feed = rooms.closest('.feed');
+  const height = rooms.querySelector('.room').offsetHeight;
+  const from = rooms.scrollTop;
+  const shrink = () => {
+    if (rooms.scrollTop - from < height * 0.3) return;
+    rooms.removeEventListener('scroll', shrink);
+    feed.style.height = (height - 17) + 'px';
+  };
+  rooms.addEventListener('scroll', shrink);
+  rooms.scrollTo({ top: from + height, behavior: 'smooth' });
+})()`);
 await wait(6000);
+const shrunk = await evaluate("document.querySelector('.feed').style.height !== ''");
 const landed = await room();
-execSync('adb shell wm size 720x1560');
-await wait(4000);
-say(`a height change during a swipe: room ${landed + 1}, then ${await room() + 1}`);
-if (landed !== 2 || await room() !== 2) throw new Error('The feed jumped back during a swipe');
+await evaluate("document.querySelector('.feed').style.height = ''");
+await wait(3000);
+say(`height changed during a swipe (${shrunk}): room ${before + 1} to ${landed + 1}, then ${await room() + 1}`);
+if (!shrunk || landed !== before + 1 || await room() !== landed) throw new Error('The feed jumped back during a swipe');
 await tap('.tabs [data-tab=inbox]');
 await until('the inbox is open', "document.querySelectorAll('.inbox-row').length === 8", 30);
 await wait(1500);
