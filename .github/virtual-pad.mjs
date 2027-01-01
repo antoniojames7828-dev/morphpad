@@ -31,9 +31,9 @@ export function plugIn() {
       const [type, code, value] = HAT[key] ? [3, ...HAT[key]] : [1, KEY[key], 1];
       events([type, code, value]);
       // Long enough for the slow virtual phone to draw a frame in between.
-      await wait(900);
+      await wait(1500);
       events([type, code, 0]);
-      await wait(900);
+      await wait(1000);
     },
     stick: (x, y) => events([3, 0, full(x)], [3, 1, full(y)]),
     look: (x, y) => events([3, 3, full(x)], [3, 4, full(y)]),

@@ -171,7 +171,12 @@ const pad = plugIn();
 try {
   await wait(5000);
   say(`controllers in Android: ${execSync('adb shell dumpsys input').toString().split('\n').filter((line) => /X-Box|FocusedWindows|name=.*MainActivity.*focus/i.test(line)).slice(0, 6).map((line) => line.trim()).join(' | ')}`);
-  await pad.press('x');
+  let presses = 0;
+  while (presses < 4 && !await evaluate("!!document.querySelector('.is-physical')")) {
+    presses += 1;
+    await pad.press('x');
+  }
+  say(`presses needed to wake the controller: ${presses}`);
   await until('Android and the app see the controller', "!!document.querySelector('.is-physical')", 60);
   const hidden = await evaluate("[...document.querySelectorAll('.gp-button, .gp-stick, .gp-zone')].every((node) => node.getBoundingClientRect().width === 0)");
   if (!hidden) throw new Error('Touch buttons are still there while a controller is connected');

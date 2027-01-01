@@ -84,7 +84,11 @@ export class PhysicalPad extends EventTarget {
       const any = [...this.list()].some(Boolean);
       this.request = any || this.connected ? requestAnimationFrame(tick) : null;
     };
-    const wake = () => { this.request ??= requestAnimationFrame(tick); };
+    const wake = () => {
+      // Look at once: on a slow phone a short press is over by the next frame.
+      this.sample();
+      this.request ??= requestAnimationFrame(tick);
+    };
     window.addEventListener('gamepadconnected', wake);
     window.addEventListener('gamepaddisconnected', wake);
     wake();
