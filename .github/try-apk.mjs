@@ -58,12 +58,11 @@ await send('Input.insertText', { text: 'hello' });
 await tap('.composer-bar button');
 await until('my message is in the chat', "!!document.querySelector('.chat-line.is-own')", 30);
 await wait(3000);
-await finger('touchStart', 150, 450);
-for (let step = 1; step <= 12; step += 1) {
-  await finger('touchMove', 150, 450 - step * 26);
-  await wait(16);
-}
-await finger('touchEnd');
+// Android's own swipe, in real screen pixels: what a thumb would do.
+say(`before the swipe: ${JSON.stringify(await evaluate("({ page: innerHeight, room: document.querySelector('.room').offsetHeight, at: document.querySelector('.feed-rooms').scrollTop })"))}`);
+execSync('adb shell input swipe 300 1000 300 350 220');
+await wait(4000);
+say(`after the swipe: ${await evaluate("document.querySelector('.feed-rooms').scrollTop")}`);
 await until('swiped to the second room', "Math.round(document.querySelector('.feed-rooms').scrollTop / document.querySelector('.room').offsetHeight) === 1", 60);
 await until('the second room is live', "!!document.querySelectorAll('.room')[1].querySelector('canvas.is-live')");
 execSync('adb exec-out screencap -p > shots/3-second-room.png');
