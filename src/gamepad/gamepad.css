@@ -163,6 +163,9 @@
 .is-hurt .gp-bar-health u { background: #ff4b3e; }
 .is-empty .gp-ammo b { color: #ff6a5e; }
 
+/* A Bluetooth or USB gamepad takes over from the touch buttons. */
+.is-physical .gp-button, .is-physical .gp-stick, .is-physical .gp-zone { display: none; }
+
 /* ---- car display */
 .is-tilting .gp-stick-left, .is-tilting .gp-zone-stick { display: none; }
 .car-dash {

@@ -5,6 +5,7 @@ import { enterGameScreen, leaveGameScreen } from '../app/gameScreen.js';
 import { vibrate } from '../app/haptics.js';
 import { settings } from '../app/settings.js';
 import { settingsForm } from '../app/settingsForm.js';
+import { padHelp } from '../app/padHelp.js';
 
 /** Longest step a game sees, so a hiccup cannot throw players through walls. */
 const MAX_STEP = 0.05;
@@ -86,12 +87,13 @@ export class GameRunner {
     this.menu = document.createElement('div');
     this.menu.className = 'pause';
     this.menu.hidden = true;
-    this.menu.innerHTML = `<div class="pause-card"><h2>Paused</h2><div class="pause-settings"></div>
+    this.menu.innerHTML = `<div class="pause-card"><h2>Paused</h2><div class="pause-settings"></div><div class="pause-pad"></div>
       <div class="pause-actions"><button class="button" data-do="resume">Resume</button>
       <button class="button button-quiet" data-do="exit">Leave game</button></div></div>`;
     this.menu.querySelector('.pause-settings').append(settingsForm(this.manifest.controls));
     this.menu.querySelector('[data-do=resume]').addEventListener('click', () => this.resume());
     this.menu.querySelector('[data-do=exit]').addEventListener('click', () => this.close());
+    this.padHelp = padHelp(this.menu.querySelector('.pause-pad'), this.manifest.controls);
     this.element.append(this.menu);
   }
 
@@ -152,6 +154,20 @@ export class GameRunner {
     this.run();
   }
 
+  /** Whether a gamepad's buttons go to the game, and not to a menu. */
+  get playing() {
+    return Boolean(this.menu) && !this.paused && !this.closed && !this.pad.bar.open;
+  }
+
+  /** The gamepad's Start pauses or resumes; View opens a request to join. */
+  system(key) {
+    if (!this.menu) return;
+    if (key === 'start') {
+      if (this.paused) this.resume();
+      else this.pause();
+    } else if (!this.paused) this.pad.bar.toggle('request');
+  }
+
   /** Android's back button: pause first, so a stray swipe never ends a game. */
   back() {
     if (!this.menu) this.close();
@@ -165,6 +181,7 @@ export class GameRunner {
     this.stopLoop();
     this.abort?.abort();
     this.observer?.disconnect();
+    this.padHelp?.stop();
     this.game?.destroy();
     this.pad?.destroy();
     this.element.remove();

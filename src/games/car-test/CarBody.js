@@ -21,10 +21,10 @@ export class CarBody {
     Object.assign(this, { x, z, heading, forward: 0, sideways: 0, wheel: 0, boost: 1, boosting: false, drifting: false });
   }
 
-  /** @param {{steer:number, held:Set<string>}} input */
-  update(seconds, { steer, held }) {
-    const gas = held.has('gas');
-    const brake = held.has('brake');
+  /** @param {{steer:number, held:Set<string>, amount?:Record<string,number>}} input `amount` is how far a trigger is pulled, 0 to 1 */
+  update(seconds, { steer, held, amount = {} }) {
+    const gas = held.has('gas') ? amount.gas ?? 1 : 0;
+    const brake = held.has('brake') ? amount.brake ?? 1 : 0;
     this.wheel = towards(this.wheel, steer, seconds * 6);
     this.drifting = held.has('drift') && Math.abs(this.forward) > 6;
     this.boosting = held.has('boost') && this.boost > 0 && this.forward > -1;
@@ -34,9 +34,9 @@ export class CarBody {
     if (!held.has('boost')) this.empty = false;
     if (this.empty) this.boosting = false;
 
-    const top = this.boosting ? BOOST_TOP : TOP_SPEED;
-    if (brake) this.forward = towards(this.forward, -REVERSE_TOP, (this.forward > 0 ? BRAKE : 8) * seconds);
-    else if (gas || this.boosting) this.forward = towards(this.forward, top, (this.boosting ? BOOST_GAS : GAS) * (this.forward > top ? 0.6 : 1 - 0.55 * Math.max(0, this.forward) / top) * seconds);
+    const top = this.boosting ? BOOST_TOP : TOP_SPEED * gas;
+    if (brake) this.forward = towards(this.forward, -REVERSE_TOP, (this.forward > 0 ? BRAKE : 8) * brake * seconds);
+    else if (gas || this.boosting) this.forward = towards(this.forward, top, (this.boosting ? BOOST_GAS : GAS) * (this.forward > top ? 0.6 * gas ** 2 : 1 - 0.55 * Math.max(0, this.forward) / top) * seconds);
     else this.forward = towards(this.forward, 0, ROLLING * seconds);
     if (this.drifting) this.forward = towards(this.forward, 0, 5 * Math.abs(this.wheel) * seconds);
 

@@ -88,6 +88,12 @@ export class Feed {
     this.stage?.resize(this.element.clientWidth, height);
   }
 
+  /** One room up or down, for a gamepad. */
+  step(by) {
+    const index = Math.max(0, Math.min(this.views.length - 1, this.index + by));
+    this.scroller.scrollTo({ top: index * this.height, behavior: 'smooth' });
+  }
+
   scrolled() {
     if (!this.running || !this.room) return;
     this.stage?.hold(true);

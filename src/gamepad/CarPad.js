@@ -43,6 +43,8 @@ export class CarPad extends TouchPad {
   read(seconds = 0) {
     this.followSettings();
     const input = super.read(seconds);
+    // A real gamepad always steers with its stick.
+    if (this.physical.connected) return { ...input, tilting: false };
     if (!this.tilting) {
       // Only left and right count, so a thumb that drifts up still steers fully.
       const steer = stickVector(this.router.offset('stick').x / FULL_LOCK, 0, this.router.radius.stick).x;

@@ -1,6 +1,7 @@
 import './gamepad.css';
 import { PAD_BUTTONS, SCHEMES } from './layout.js';
 import { PadRouter } from './PadRouter.js';
+import { physicalPad } from './PhysicalPad.js';
 import { GameBar } from './GameBar.js';
 import { PlayersHud } from './PlayersHud.js';
 import { Minimap } from './Minimap.js';
@@ -14,6 +15,8 @@ export const el = (className, html = '') => {
 
 const LETTERS = { lb: 'LB', rb: 'RB', a: 'A', b: 'B', x: 'X', y: 'Y' };
 
+const STILL = { move: { x: 0, y: 0, sprint: false }, steer: 0, turn: { x: 0, y: 0 }, look: { x: 0, y: 0 }, amount: {} };
+
 /**
  * The MorphPad controller on screen: LB, RB, two sticks, d-pad, A B X Y, the
  * bar along the top, the players and the map. Each kind of game extends it
@@ -24,7 +27,9 @@ const LETTERS = { lb: 'LB', rb: 'RB', a: 'A', b: 'B', x: 'X', y: 'Y' };
  *   each frame:  const input = pad.read(seconds);  pad.show({ ... });
  */
 export class TouchPad {
-  constructor({ scheme, session, onMenu, haptics = () => {}, maxPlayers, mapRange, aimButtons, slides }) {
+  constructor({ scheme, session, onMenu, haptics = () => {}, maxPlayers, mapRange, aimButtons, slides, physical = physicalPad }) {
+    this.scheme = scheme;
+    this.physical = physical;
     this.router = new PadRouter({ aimButtons, slides });
     this.haptics = haptics;
     this.shown = {};
@@ -49,6 +54,17 @@ export class TouchPad {
     this.bar = new GameBar({ session, onMenu, haptics });
     this.element.append(this.players.element, this.minimap.canvas, this.bar.element);
     this.listen();
+    physical.addEventListener('change', () => this.switchPad(), { signal: this.abort.signal });
+    this.switchPad();
+  }
+
+  /** Hides the touch buttons while a real gamepad is connected, and brings them back after. */
+  switchPad() {
+    this.releaseAll();
+    this.element.classList.toggle('is-physical', this.physical.connected);
+    this.bar.padMark.hidden = !this.physical.connected;
+    // Hidden buttons have no size, so measure them again when they return.
+    if (this.element.isConnected) this.resize();
   }
 
   buildStick(name, className, word) {
@@ -136,6 +152,11 @@ export class TouchPad {
 
   /** The player's input since the last call. Call once per frame. */
   read(seconds = 0) {
+    if (this.physical.connected) {
+      const frame = this.physical.takeFrame(this.scheme, seconds);
+      // While the host answers a request, the buttons belong to that card.
+      return this.bar.open ? { ...frame, ...STILL, held: new Set(), pressed: new Set(), released: new Set() } : frame;
+    }
     for (const { name, element, knob } of Object.values(this.sticks)) {
       if (!element.classList.contains('is-down')) continue;
       const { x, y } = this.router.knob(name);

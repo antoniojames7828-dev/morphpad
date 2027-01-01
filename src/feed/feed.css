@@ -143,7 +143,8 @@
 @keyframes sheet-dim { from { opacity: 0; } }
 @keyframes sheet-up { from { transform: translateY(100%); } }
 
-.toast { position: fixed; z-index: 9; top: calc(env(safe-area-inset-top) + 190px); left: 50%; width: max-content; max-width: calc(100vw - 40px); padding: 10px 16px; border-radius: 12px; background: rgb(18 26 40 / .94); color: #fff; font-size: 14.5px; text-align: center; opacity: 0; transform: translate(-50%, -8px); transition: opacity .2s, transform .2s; pointer-events: none; }
+.toast { position: fixed; z-index: 12; top: calc(env(safe-area-inset-top) + 190px); left: 50%; width: max-content; max-width: calc(100vw - 40px); padding: 10px 16px; border-radius: 12px; background: rgb(18 26 40 / .94); color: #fff; font-size: 14.5px; text-align: center; opacity: 0; transform: translate(-50%, -8px); transition: opacity .2s, transform .2s; pointer-events: none; }
+@media (orientation: landscape) { .toast { top: 92px; } }
 .toast.is-shown { opacity: 1; transform: translate(-50%, 0); }
 
 .follow-list { display: grid; gap: 12px; margin-top: 18px; }

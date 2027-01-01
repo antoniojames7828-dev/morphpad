@@ -6,6 +6,10 @@ import { Feed } from '../feed/Feed.js';
 import { Inbox } from '../inbox/Inbox.js';
 import { InboxScreen } from '../inbox/InboxScreen.js';
 import { social } from '../feed/social.js';
+import { toast } from '../feed/Sheet.js';
+import { physicalPad } from '../gamepad/PhysicalPad.js';
+import { PadMenu } from '../gamepad/PadMenu.js';
+import { padHelp } from './padHelp.js';
 
 const TABS = [
   { id: 'home', label: 'Home' },
@@ -44,6 +48,31 @@ export class Shell {
     this.inboxData.addEventListener('change', () => this.countInbox());
     this.countInbox();
     this.open('home');
+    this.followPad();
+  }
+
+  /** A Bluetooth or USB gamepad plays the games and moves through the app. */
+  followPad() {
+    const menu = new PadMenu({
+      back: () => this.back(),
+      tab: (step) => {
+        const index = TABS.findIndex(({ id }) => id === this.tab) + step;
+        if (TABS[index] && !this.root.classList.contains('is-chatting')) this.open(TABS[index].id);
+      },
+      room: (step) => { if (this.tab === 'home') this.feed.step(step); },
+    });
+    physicalPad.isPlaying = () => Boolean(this.runner?.playing);
+    physicalPad.addEventListener('system', ({ key }) => this.runner?.system(key));
+    let name = null;
+    physicalPad.addEventListener('change', () => {
+      if (physicalPad.connected) toast(`${physicalPad.name} connected`);
+      else {
+        menu.clear();
+        toast(`${name} disconnected`);
+      }
+      name = physicalPad.name ?? name;
+    });
+    physicalPad.start((pad) => menu.update(pad));
   }
 
   /** The red number on the Inbox tab. */
@@ -59,6 +88,7 @@ export class Shell {
     if (tab === 'home' && this.feed.running) return;
     if (this.tab === 'home') this.feed.stop();
     if (this.tab === 'inbox') this.inboxScreen.stop();
+    this.help?.stop();
     this.tab = tab;
     for (const button of this.root.querySelectorAll('.tabs [data-tab]')) {
       if (button.dataset.tab === tab) button.setAttribute('aria-current', 'page');
@@ -91,11 +121,13 @@ export class Shell {
   profile() {
     this.screen.innerHTML = `<h1 class="title">Profile</h1>
       <p class="note">Accounts come in a later version. These settings are saved on this phone.</p>
-      <h2 class="subtitle">Controls</h2><div class="panel"></div>
+      <h2 class="subtitle">Bluetooth or USB controller</h2><div class="panel pad-status"></div>
+      <h2 class="subtitle">Controls</h2><div class="panel control-settings"></div>
       ${social.blocked.size ? `<h2 class="subtitle">Blocked people</h2><div class="follow-list">${[...social.blocked].map((name) => `
         <div class="follow-row"><span><b>${name}</b></span><button class="button button-quiet" data-unblock="${name}">Unblock</button></div>`).join('')}</div>` : ''}
       <p class="version">MorphPad ${__APP_VERSION__}</p>`;
-    this.screen.querySelector('.panel').append(settingsForm());
+    this.screen.querySelector('.control-settings').append(settingsForm());
+    this.help = padHelp(this.screen.querySelector('.pad-status'));
   }
 
   play(id) {

@@ -1,5 +1,6 @@
 // Drives the app inside the emulator's WebView with three real touch points.
 import { execSync } from 'node:child_process';
+import { plugIn } from './virtual-pad.mjs';
 
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 const [page] = (await (await fetch('http://127.0.0.1:9222/json')).json()).filter((entry) => entry.type === 'page');
@@ -135,4 +136,55 @@ for (const [side, y, right] of [['right', 4.1, true], ['left', -4.1, false]]) {
   await until(`tilting ${side} steers ${side}`, `(() => { const at = parseFloat(document.querySelector('.car-wheel u').style.left) || 50; return ${right ? 'at > 65' : 'at < 35'}; })()`, 60);
 }
 say(`screen angle ${await evaluate('screen.orientation.angle')}, wheel at ${await wheel()}%`);
+
+// A simulated Xbox controller, connected to Android itself like a real one.
+const pad = plugIn();
+try {
+  await wait(5000);
+  await pad.press('x');
+  await until('Android and the app see the controller', "!!document.querySelector('.is-physical')", 60);
+  const hidden = await evaluate("[...document.querySelectorAll('.gp-button, .gp-stick, .gp-zone')].every((node) => node.getBoundingClientRect().width === 0)");
+  if (!hidden) throw new Error('Touch buttons are still there while a controller is connected');
+  say('the touch buttons are hidden');
+  // Earlier driving may have left the car against a wall: d-pad up resets it.
+  await pad.press('up');
+  pad.stick(0, 0);
+  pad.trigger('rt', 1);
+  await until('the right trigger drives', "Number(document.querySelector('.car-speed b').textContent) > 30", 120);
+  for (const [side, x, test] of [['right', 1, 'at > 65'], ['left', -1, 'at < 35']]) {
+    pad.stick(x, 0);
+    await until(`the left stick steers ${side}`, `(() => { const at = parseFloat(document.querySelector('.car-wheel u').style.left) || 50; return ${test}; })()`, 60);
+  }
+  execSync('adb exec-out screencap -p > shots/8-controller-car.png');
+  pad.stick(0, 0);
+  pad.trigger('rt', 0);
+  await pad.press('start');
+  await until('Start pauses', "document.querySelector('.pause:not([hidden])')?.textContent.includes('connected') ?? false", 60);
+  execSync('adb exec-out screencap -p > shots/9-controller-pause.png');
+  await pad.press('b');
+  await until('B goes back once, to the game', "document.querySelector('.pause').hidden", 60);
+  await wait(2000);
+  if (!await evaluate("document.querySelector('.pause').hidden && document.visibilityState === 'visible'")) throw new Error('B also worked as the back button of Android');
+  await pad.press('start');
+  await until('paused again', "!document.querySelector('.pause').hidden", 60);
+  await pad.press('right');
+  await pad.press('a');
+  await until('d-pad and A leave the game', "!document.querySelector('.game')", 60);
+  await wait(3000);
+  await pad.press('b');
+  await wait(1000);
+  await pad.press('b');
+  await wait(2000);
+  if (!/morphpad/.test(execSync('adb shell dumpsys window').toString().match(/mCurrentFocus.*/)?.[0] ?? '')) throw new Error('B closed the app');
+  await evaluate("document.querySelector('.tabs [data-tab=games]').click(), document.querySelector('[data-play=controller-test]').click()");
+  await until('the shooter runs', "!!document.querySelector('.checks') && !document.querySelector('.game-message')");
+  pad.stick(0, -1);
+  pad.look(0.7, 0);
+  pad.trigger('rt', 1);
+  await until('controller: move, look and fire together', "!!document.querySelector('.checks-together.is-done')", 120);
+  execSync('adb exec-out screencap -p > shots/10-controller-shooter.png');
+} finally {
+  await pad.unplug();
+}
+await until('the touch buttons are back after it disconnects', "!document.querySelector('.is-physical') && document.querySelector('.gp-button').getBoundingClientRect().width > 20", 60);
 socket.close();

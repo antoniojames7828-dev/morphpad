@@ -5,6 +5,13 @@ export const BUTTON_DRAG_SLOP = 8;
 /** How fast the right stick turns the view at its edge, as pixels of swiping a second. */
 const TURN_SPEED = 620;
 const LONGEST_STEP = 0.05;
+
+/** Turns the right stick into the same thing as swiping: gentle near the middle, quick at the edge. */
+export function turnToLook(turn, seconds) {
+  const push = Math.hypot(turn.x, turn.y) * TURN_SPEED * Math.min(seconds, LONGEST_STEP);
+  return { x: turn.x * push, y: 0 - turn.y * push };
+}
+
 const STICKS = new Set(['stick', 'turn']);
 
 /**
@@ -124,15 +131,15 @@ export class PadRouter {
     const left = this.offset('stick');
     const right = this.offset('turn');
     const turn = stickVector(right.x, right.y, this.radius.turn);
-    // Gentle near the middle for fine aim, quick at the edge.
-    const push = Math.hypot(turn.x, turn.y) * TURN_SPEED * Math.min(seconds, LONGEST_STEP);
+    const turned = turnToLook(turn, seconds);
     const held = new Set();
     for (const finger of this.fingers.values()) for (const control of finger.holds) held.add(control);
     const frame = {
       move: stickVector(left.x, left.y, this.radius.stick),
       turn: { x: turn.x, y: turn.y },
-      look: { x: this.look.x + turn.x * push, y: this.look.y - turn.y * push },
+      look: { x: this.look.x + turned.x, y: this.look.y + turned.y },
       held,
+      amount: {},
       pressed: this.pressed,
       released: this.released,
       touches: this.fingers.size,

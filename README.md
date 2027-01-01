@@ -20,12 +20,20 @@ Every push builds a new APK. Nothing needs to be installed on a computer.
 | `src/feed/` | The Home feed; the sample rooms are in `previewRooms.js` |
 | `src/inbox/` | Notifications and private chats; the samples are in `previewInbox.js` |
 | `src/social/` | The sample people, their pictures and the sample players |
-| `src/gamepad/` | The shooter and car controllers, and the players on screen |
+| `src/gamepad/` | The shooter and car controllers, Bluetooth and USB gamepads, and the players on screen |
 | `src/engine/` | Runs a game full screen, pauses it, and adjusts the 3D detail |
 | `src/games/` | The games; for now the two test screens |
 | `android/` | The Android project, with our full-screen plugin |
 | `server/` | The server: accounts, follows, Inbox and live rooms; not online yet |
 | `.github/` | Builds the APK and tries it on a virtual phone |
+
+## Try it on a laptop
+
+Useful for comparing a gamepad connected to the laptop with one connected to the phone. In a Codespace on this branch:
+
+1. Run `npm ci && npm run dev`.
+2. Open the address of port 5173 (the *Ports* tab) in Chrome on the laptop.
+3. Connect the gamepad to the laptop and press any button on it.
 
 The controller's layout and what each button does are in `src/gamepad/layout.js`. The design to follow is `docs/mockup.jpg`. How a game plugs in: [docs/ADDING_A_GAME.md](docs/ADDING_A_GAME.md).
 

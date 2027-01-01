@@ -13,7 +13,7 @@ The app shell and gamepad are written: read `README.md` and `docs/ADDING_A_GAME.
 Work in the order under **Build order**, one step at a time. After each step, tell me in plain English what to test on my phone, then wait.
 
 ## Design references
-- `docs/screens/`: the screen designs to follow (feed and chat, host control, games, gamepad, squad). Names and numbers in them are examples. Not in the repository yet: I still have to add them. Until then follow the written descriptions.
+- `docs/screens/`: screen designs to follow. Names and numbers in them are examples. The two TV screens are here (see **TV mode**); for other screens follow the written descriptions.
 - `docs/brand.png`: logo and app icon.
 - `docs/mockup.jpg`: **the design to follow** for the Home live screen (left phone), the controller and the game's top bar (right phone). It says "CloudPlay"; the name is **MorphPad**. Never add its waiting queue, ads or VIP.
 - Colors: dark slate `#0F172A`, cyan `#06B6D4`, emerald `#10B981`.
@@ -78,6 +78,13 @@ One layout, as on the right phone in `docs/mockup.jpg`, see-through, with a smal
 - Shooter: dragging off Fire or Aim, or swiping the free area, also looks around.
 - Car: sliding from Gas onto Drift or Boost holds both.
 
+### Bluetooth and USB gamepads
+- A gamepad connected to the phone plays every game with the same actions as the table above. LT and RT do the same as LB and RB; a trigger pulled halfway drives slower. Start pauses, View opens a request to join.
+- The touch buttons are hidden while it is connected and come back when it disconnects.
+- It also moves through the app: d-pad or stick moves, A chooses, B goes back, LB and RB change tab, the right stick changes room.
+- Games never read a gamepad themselves: `src/gamepad/PhysicalPad.js` gives them the same input as the touch controller.
+- It must also work for a game shown on TV: connected to the phone, or straight to the laptop. Measure which has less delay.
+
 ### Game top bar
 As on the right phone: live status, who joined or wants to join, invite, voice and settings (which pauses). A request to join waits in the bar; the host opens it and accepts or declines. It never pops up over the game.
 
@@ -98,7 +105,15 @@ As on the right phone: live status, who joined or wants to join, invite, voice a
 Later: Horde Survival Co-Op, Crowd Chaos Party.
 
 ## Later phase: TV mode
-The phone pairs with a TV or laptop by 4-digit code and acts as the controller (`/tv`, `/controller`), with tilt steering and haptics.
+The phone pairs with a TV or laptop by 4-digit code and acts as the controller (`/tv`, `/controller`), with tilt steering and haptics. A gamepad works too, on the phone or straight on the laptop.
+
+Follow these two pictures. They replace any earlier TV design. They say "CloudPlay"; the name is **MorphPad**.
+- `docs/screens/tv-live-game.jpg`: the live game large on the left, with a panel on the right for the host, viewers, voice, `Join co-op squad`, chat, emoji reactions and the message box.
+- `docs/screens/tv-games-library.jpg`: the Games Library with large covers, tabs, the connected phone controller at the top, a strip to switch game, and the same panel on the right.
+- Leave out Store for now.
+- Games that do not exist yet say "Coming soon" and cannot be started.
+- Never say "no download needed" unless it is true.
+- Names, photos and counts are real, as everywhere else.
 
 ## Tech
 - Capacitor Android app (`com.morphpad.gaminghub`), Three.js with WebGL2.
@@ -120,6 +135,7 @@ The phone pairs with a TV or laptop by 4-digit code and acts as the controller (
 1. Android app shell and the gamepad, with a controller test screen. **Done.** Tested on my phone: controls work, about 49-63 FPS in light mode.
 2. The Home feed screen: full-screen live rooms to swipe, see-through floating chat, Follow, Like, Share and Request to join, with Following and For you at the top. **Written**, with sample rooms labelled "Preview".
 3. Inbox, Car test screen, up to 10 players on screen, and the design from `docs/mockup.jpg`: one controller for every game, the game's top bar and the Home live screen. **Written**, with sample data labelled "Preview".
+   - Added after it: Bluetooth and USB gamepads in every game and in the menus. **Written**; to be tested with a real gamepad.
 4. Server and accounts, so follows, likes, chat and the Inbox are real between phones. Ask me before anything that costs money.
    - The server itself: **written and tested locally**, not online yet.
    - Next: I connect my Cloudflare and Google accounts (steps in `server/README.md`), then the app gets sign-in and uses the server. Remove all sample data from the release build.
@@ -128,6 +144,6 @@ The phone pairs with a TV or laptop by 4-digit code and acts as the controller (
 7. Going live and spectating, room links, then games with up to 10 players and voice, with host approval.
 8. Racing, using only the game interface and the car controller.
 9. Signed .aab and Play requirements.
-10. TV mode.
+10. TV mode, following the two pictures in `docs/screens/`.
 
 Test each step before the next. Report measured performance, and say what was not tested on a real phone. Finish with the Codespaces steps, how to install the APK, and a checklist of what I must do in Play Console.

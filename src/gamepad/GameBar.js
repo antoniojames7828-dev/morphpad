@@ -30,8 +30,12 @@ export class GameBar {
     this.voice.innerHTML = `${ICONS.mic}<span></span>`;
     this.menu = this.button('bar-pill gp-menu', ICONS.gear, onMenu);
     this.menu.setAttribute('aria-label', 'Pause and settings');
+    this.padMark = make('div', 'bar-pill bar-padmark');
+    this.padMark.innerHTML = ICONS.pad;
+    this.padMark.title = 'Controller connected';
+    this.padMark.hidden = true;
     const left = make('div', 'bar-side');
-    left.append(this.live, this.join);
+    left.append(this.live, this.padMark, this.join);
     const right = make('div', 'bar-side');
     right.append(this.invite, this.voice, this.menu);
     this.card = make('div', 'bar-card');

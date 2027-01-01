@@ -47,6 +47,8 @@ The app draws the controller, the top bar and the players (small photos, top lef
 | `pressed`, `released` | Buttons that changed since the last frame |
 | `touches` | Fingers on the screen |
 
+A Bluetooth or USB gamepad gives exactly the same `input` as the touch buttons, so a game needs nothing extra for it. The touch buttons are hidden while it is connected. `input.amount` holds how far a trigger is pulled (`amount.gas` from 0 to 1); it is missing for touch buttons, which count as 1.
+
 Use `pressed` for single actions: it also catches taps shorter than one frame. Button names are in `src/gamepad/layout.js`.
 
 ### Input from the car controller

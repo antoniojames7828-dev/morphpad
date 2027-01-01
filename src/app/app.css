@@ -130,3 +130,13 @@ button { cursor: pointer; }
 .pause-card h2 { margin: 0 0 4px; font-size: 20px; }
 .pause-actions { display: flex; gap: 12px; margin-top: 12px; }
 .pause-actions .button { flex: 1; }
+
+/* ---- Bluetooth and USB gamepads */
+.pad-focus { outline: 3px solid #27e5ff !important; outline-offset: 2px; border-radius: 12px; }
+.pad-note { margin: 0; padding: 12px 0; color: var(--soft); font-size: 14.5px; }
+.pad-name { margin: 0; padding: 12px 0 0; color: #6ee7b7; font-weight: 600; }
+.pad-jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 16px; margin: 6px 0 12px; font-size: 13.5px; }
+.pad-jobs div { display: flex; justify-content: space-between; gap: 8px; }
+.pad-jobs dt { color: var(--soft); }
+.pad-jobs dd { margin: 0; }
+.pause-pad { border-top: 1px solid var(--line); }

@@ -36,7 +36,7 @@ adb shell dumpsys window | grep mCurrentFocus
 
 adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof "$package" | tr -d '\r')"
 node .github/try-apk.mjs
-adb exec-out screencap -p > shots/5-after.png
+adb exec-out screencap -p > shots/11-after.png
 
 adb shell pidof "$package" > /dev/null || { echo 'The app is no longer running'; exit 1; }
 if adb logcat -d | grep -E "FATAL EXCEPTION|Uncaught (Type|Reference|Syntax)?Error"; then
