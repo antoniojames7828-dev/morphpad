@@ -312,7 +312,7 @@ export function buildRuin(renderer, scene) {
       if (material.isMeshLambertMaterial) continue;
       mesh.material = new THREE.MeshLambertMaterial({ map: material.map });
       // Without reflections the wet floor would look black, so lift it.
-      if (mesh === floor) mesh.material.color.setRGB(2.9, 3.2, 3.5);
+      if (mesh === floor) mesh.material.color.setRGB(1.8, 2, 2.2);
       material.normalMap?.dispose();
       material.roughnessMap?.dispose();
       material.dispose();
