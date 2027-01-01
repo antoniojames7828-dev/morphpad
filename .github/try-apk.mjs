@@ -14,7 +14,7 @@ socket.onmessage = ({ data }) => {
 };
 const send = (method, params = {}) => new Promise((resolve, reject) => {
   id += 1;
-  const timer = setTimeout(() => reject(new Error(`${method} got no answer`)), 60000);
+  const timer = setTimeout(() => reject(new Error(`${method} got no answer`)), 240000);
   waiting.set(id, (reply) => { clearTimeout(timer); if (reply.error) reject(new Error(reply.error.message)); else resolve(reply.result); });
   socket.send(JSON.stringify({ id, method, params }));
 });
@@ -24,14 +24,18 @@ const evaluate = async (expression) => {
   return result.value;
 };
 
+const began = Date.now();
+const say = (text) => console.log(`${Math.round((Date.now() - began) / 1000)}s ${text}`);
 await evaluate("document.querySelector('[data-play=controller-test]').click()");
+say('opened the controller test');
 let ready = false;
-for (let i = 0; i < 60 && !ready; i += 1) {
+for (let i = 0; i < 120 && !ready; i += 1) {
   await wait(1000);
   ready = await evaluate("innerWidth > innerHeight && !!document.querySelector('.gp-fire') && !document.querySelector('.game-message') && /FPS/.test(document.querySelector('.checks-numbers')?.textContent ?? '')");
 }
 if (!ready) throw new Error(`The controller test did not open: ${await evaluate('innerWidth + "x" + innerHeight + " " + document.body.innerText')}`);
 
+say('the game is running');
 const spots = await evaluate(`(() => {
   const fire = document.querySelector('.gp-fire').getBoundingClientRect();
   return { stick: [innerWidth * 0.15, innerHeight * 0.75], look: [innerWidth * 0.6, innerHeight * 0.65], fire: [fire.x + fire.width / 2, fire.y + fire.height / 2] };
@@ -43,10 +47,14 @@ const points = (push, turn) => [
 ];
 const first = points(0, 0);
 for (let count = 1; count <= 3; count += 1) await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: first.slice(0, count) });
-for (let step = 1; step <= 50; step += 1) {
-  await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(Math.min(40, step * 4), step) });
+// Keep the thumbs moving until the app has seen all three jobs at once.
+let together = false;
+for (let step = 1; step <= 400 && !together; step += 1) {
+  await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(Math.min(40, step * 4), 60 * Math.sin(step / 6)) });
   await wait(40);
+  if (step % 10 === 0) together = await evaluate("!!document.querySelector('.checks-together.is-done')");
 }
+say(together ? 'moved, looked and fired together' : 'did not manage all three together');
 execSync('adb exec-out screencap -p > shots/2-three-fingers.png');
 await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 await wait(500);

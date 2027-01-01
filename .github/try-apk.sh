@@ -4,7 +4,20 @@
 set -euo pipefail
 package=com.morphpad.gaminghub
 mkdir -p shots
-trap 'adb logcat -d > shots/logcat.txt || true' EXIT
+finish() {
+  code=$?
+  adb logcat -d > shots/logcat.txt || true
+  if [ "$code" -ne 0 ]; then
+    adb exec-out screencap -p > shots/failed.png || true
+    echo '--- what the phone reported'
+    grep -E 'Capacitor|chromium|AndroidRuntime|ANR in|GameScreen' shots/logcat.txt | tail -60 || true
+  fi
+}
+trap finish EXIT
+
+# No graphics chip here, so use a small screen. Real phones are far quicker.
+adb shell wm size 720x1560
+adb shell wm density 320
 
 adb install -r morphpad-debug.apk
 adb logcat -c

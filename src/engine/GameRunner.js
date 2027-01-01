@@ -103,6 +103,7 @@ export class GameRunner {
       const hud = this.game.frame(Math.min(seconds, MAX_STEP), this.pad.read(), {
         fps: this.resolution.fps,
         scale: this.resolution.scale,
+        elapsed: seconds,
       });
       this.pad.show(hud);
     };

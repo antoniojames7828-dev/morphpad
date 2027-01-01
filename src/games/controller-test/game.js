@@ -112,15 +112,15 @@ class ControllerTest {
     this.updateHealth(seconds);
     this.placeCamera(seconds, input);
     check.update(seconds, input, { ...performanceNow, simple: this.simple });
-    this.watchSpeed(seconds, performanceNow);
+    this.watchSpeed(performanceNow);
     this.renderer.render(this.scene, this.camera);
     return this.hud(hit || blastHit, performanceNow);
   }
 
   /** If the lowest resolution is still too slow, switch to simpler surfaces. */
-  watchSpeed(seconds, { fps, scale }) {
+  watchSpeed({ fps, scale, elapsed }) {
     if (this.simple) return;
-    this.slowSeconds = scale <= 0.66 && fps < 45 ? this.slowSeconds + seconds : 0;
+    this.slowSeconds = scale <= 0.66 && fps < 45 ? this.slowSeconds + elapsed : 0;
     if (this.slowSeconds < 3) return;
     this.simple = true;
     this.world.simplify();
