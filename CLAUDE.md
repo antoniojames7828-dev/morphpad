@@ -38,7 +38,7 @@ Laid out like TikTok's inbox, with our own branding.
 - Accounts and profiles; follow and unfollow; follower counts.
 - Likes and live chat per room.
 - Share a room with the Android share sheet; the link opens that room.
-- Games with up to 10 players, with voice. Each game sets its own maximum. How voice works is decided before the server step.
+- Games with up to 10 players, with voice. Each game sets its own maximum. Voice goes through a relay.
 - All counts are real. No fake viewers or demo streamers in the release build.
 
 ## Who can join, and solo play
@@ -101,8 +101,10 @@ Later: Horde Survival Co-Op, Crowd Chaos Party.
 The phone pairs with a TV or laptop by 4-digit code and acts as the controller (`/tv`, `/controller`), with tilt steering and haptics.
 
 ## Tech
-- Capacitor Android app (`com.morphpad.gaminghub`), Three.js with WebGL2, Node.js server with `ws`.
-- Accounts, follows and reports need a database. Propose one with a free or low-cost tier and tell me its limits.
+- Capacitor Android app (`com.morphpad.gaminghub`), Three.js with WebGL2.
+- Server in `server/`: Cloudflare Workers, Durable Objects and a D1 database, starting on the free plan. It replaces the Node.js server of the first plan. See `server/README.md`.
+- Sign-in with Google, so there are no passwords to store.
+- Voice will go through a relay (Cloudflare Realtime), not phone to phone.
 - Bundle Three.js and Capacitor plugins inside the app.
 - 60 FPS target: dynamic resolution (0.65x to 1.0x below 55 FPS), `InstancedMesh`, object pooling, on-demand game loading.
 
@@ -118,7 +120,9 @@ The phone pairs with a TV or laptop by 4-digit code and acts as the controller (
 1. Android app shell and the gamepad, with a controller test screen. **Done.** Tested on my phone: controls work, about 49-63 FPS in light mode.
 2. The Home feed screen: full-screen live rooms to swipe, see-through floating chat, Follow, Like, Share and Request to join, with Following and For you at the top. **Written**, with sample rooms labelled "Preview".
 3. Inbox, Car test screen, up to 10 players on screen, and the design from `docs/mockup.jpg`: one controller for every game, the game's top bar and the Home live screen. **Written**, with sample data labelled "Preview".
-4. Server and accounts, so follows, likes, chat and the Inbox are real between phones. First explain how inbox messages, 10-player games and voice will work, how smooth they will be on an average phone, and the monthly cost. Wait for my approval of that plan. Remove all sample data from the release build. Ask me before anything that costs money.
+4. Server and accounts, so follows, likes, chat and the Inbox are real between phones. Ask me before anything that costs money.
+   - The server itself: **written and tested locally**, not online yet.
+   - Next: I connect my Cloudflare and Google accounts (steps in `server/README.md`), then the app gets sign-in and uses the server. Remove all sample data from the release build.
 5. Loading games from the cloud, proved with one tiny test game.
 6. ShatterCast solo, delivered that way.
 7. Going live and spectating, room links, then games with up to 10 players and voice, with host approval.

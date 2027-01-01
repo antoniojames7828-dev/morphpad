@@ -24,6 +24,7 @@ Every push builds a new APK. Nothing needs to be installed on a computer.
 | `src/engine/` | Runs a game full screen, pauses it, and adjusts the 3D detail |
 | `src/games/` | The games; for now the two test screens |
 | `android/` | The Android project, with our full-screen plugin |
+| `server/` | The server: accounts, follows, Inbox and live rooms; not online yet |
 | `.github/` | Builds the APK and tries it on a virtual phone |
 
 The controller's layout and what each button does are in `src/gamepad/layout.js`. The design to follow is `docs/mockup.jpg`. How a game plugs in: [docs/ADDING_A_GAME.md](docs/ADDING_A_GAME.md).

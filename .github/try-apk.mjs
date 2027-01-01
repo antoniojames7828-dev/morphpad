@@ -116,7 +116,12 @@ if (!result.done.includes('Move, look and fire together')) throw new Error('Movi
 await evaluate("document.querySelector('.gp-menu').click(), document.querySelector('[data-do=exit]').click()");
 await wait(3000);
 await evaluate("document.querySelector('[data-play=car-test]').click()");
-await until('the car test is running', "innerWidth > innerHeight && !!document.querySelector('.car-speed') && !document.querySelector('.game-message') && document.querySelectorAll('.player').length === 10");
+await until('the car test is running', "innerWidth > innerHeight && !!document.querySelector('.car-speed') && !document.querySelector('.game-message') && document.querySelectorAll('.player').length === 9");
+await until('a player asks to join', "!!document.querySelector('.bar-join.is-asking')");
+await tap('.bar-join');
+await wait(500);
+await tap('.bar-answer.is-yes');
+await until('the host let them in', "document.querySelectorAll('.player').length === 10", 30);
 const gas = await middle('[data-key=rb]');
 await finger('touchStart', ...gas);
 await until('the car drives', "Number(document.querySelector('.car-speed b').textContent) > 30", 120);

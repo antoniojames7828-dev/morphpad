@@ -1,0 +1,21 @@
+{
+  "name": "morphpad",
+  "main": "src/index.js",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "d1_databases": [
+    // The id is filled in by the deploy workflow.
+    { "binding": "DB", "database_name": "morphpad", "database_id": "DATABASE_ID", "migrations_dir": "migrations" }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "HUB", "class_name": "Hub" },
+      { "name": "ROOM", "class_name": "Room" }
+    ]
+  },
+  // SQLite-backed objects are the kind that the free plan allows.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub", "Room"] }],
+  "vars": { "GOOGLE_CLIENT_ID": "", "ADMIN_IDS": "" },
+  "observability": { "enabled": true }
+}
