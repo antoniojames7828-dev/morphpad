@@ -60,9 +60,28 @@ await until('my message is in the chat', "!!document.querySelector('.chat-line.i
 await wait(3000);
 // Android's own swipe, in real screen pixels: what a thumb would do.
 say(`before the swipe: ${JSON.stringify(await evaluate("({ page: innerHeight, room: document.querySelector('.room').offsetHeight, at: document.querySelector('.feed-rooms').scrollTop })"))}`);
-execSync('adb shell input swipe 300 1000 300 350 220');
-await wait(4000);
-say(`after the swipe: ${await evaluate("document.querySelector('.feed-rooms').scrollTop")}`);
+await evaluate(`(() => { const feed = document.querySelector('.feed-rooms'); window.seen = {};
+  const count = (name) => { window.seen[name] = (window.seen[name] ?? 0) + 1; };
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel']) addEventListener(type, (event) => { count(type); if (type === 'pointerdown') window.seen.on = event.target.className + ' ' + Math.round(event.clientX) + ',' + Math.round(event.clientY); }, { capture: true, passive: true });
+  feed.addEventListener('scroll', () => { count('scroll'); window.seen.most = Math.max(window.seen.most ?? 0, feed.scrollTop); });
+  feed.addEventListener('scrollend', () => count('scrollend')); return 1; })()`);
+const attempt = async (name, command) => {
+  await evaluate("document.querySelector('.feed-rooms').scrollTo({ top: 0, behavior: 'instant' }), window.seen = {}, 1");
+  await wait(1500);
+  await evaluate('window.seen = {}, 1');
+  execSync(`adb shell input ${command}`);
+  await wait(5000);
+  say(`${name}: ${JSON.stringify(await evaluate("({ ...window.seen, at: document.querySelector('.feed-rooms').scrollTop })"))}`);
+};
+await attempt('quick', 'swipe 300 1000 300 350 220');
+await attempt('slow and long', 'swipe 300 1150 300 150 900');
+await attempt('on the picture', 'swipe 300 750 300 200 400');
+await evaluate("document.querySelector('[data-tab=games]').click(), document.querySelector('[data-tab=home]').click(), 1");
+await wait(3000);
+await attempt('after changing tab', 'swipe 300 1000 300 350 400');
+await evaluate("document.querySelector('.feed-rooms').style.scrollSnapType = 'none', 1");
+await attempt('without snapping', 'swipe 300 1000 300 350 400');
+throw new Error('diagnosis only');
 await until('swiped to the second room', "Math.round(document.querySelector('.feed-rooms').scrollTop / document.querySelector('.room').offsetHeight) === 1", 60);
 await until('the second room is live', "!!document.querySelectorAll('.room')[1].querySelector('canvas.is-live')");
 execSync('adb exec-out screencap -p > shots/3-second-room.png');
