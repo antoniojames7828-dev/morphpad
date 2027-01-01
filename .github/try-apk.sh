@@ -23,6 +23,8 @@ adb shell wm density 320
 adb shell settings put secure show_ime_with_hard_keyboard 1
 # Slow system apps must not put their own messages over ours.
 adb shell settings put global hide_error_dialogs 1
+# Android's own "Viewing full screen" message takes the buttons until it is tapped away.
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 
