@@ -18,16 +18,16 @@ trap finish EXIT
 # No graphics chip here, so use a small screen. Real phones are far quicker.
 adb shell wm size 720x1560
 adb shell wm density 320
+adb shell settings put secure show_ime_with_hard_keyboard 1
 
 adb install -r morphpad-debug.apk
 adb logcat -c
 adb shell am start -W -n "$package/.MainActivity"
 sleep 15
-adb exec-out screencap -p > shots/1-home.png
 
 adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof "$package" | tr -d '\r')"
 node .github/try-apk.mjs
-adb exec-out screencap -p > shots/3-after.png
+adb exec-out screencap -p > shots/5-after.png
 
 adb shell pidof "$package" > /dev/null || { echo 'The app is no longer running'; exit 1; }
 if adb logcat -d | grep -E "FATAL EXCEPTION|Uncaught (Type|Reference|Syntax)?Error"; then

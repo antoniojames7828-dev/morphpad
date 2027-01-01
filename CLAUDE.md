@@ -83,13 +83,14 @@ The phone pairs with a TV or laptop by 4-digit code and acts as the controller (
 - No payments in the first version.
 
 ## Build order
-1. Android app shell and the gamepad, with a controller test screen. **Written.** Not yet tried on a real phone: fix what I report before starting step 2.
-2. Loading games from the cloud, proved with one tiny test game.
-3. ShatterCast solo, delivered that way.
-4. Server accounts and the live feed.
-5. Spectating, likes, chat, share, then co-op and voice with host approval.
-6. Racing, using only the game interface.
-7. Signed .aab and Play requirements.
-8. TV mode.
+1. Android app shell and the gamepad, with a controller test screen. **Done.** Tested on my phone: controls work, about 49-63 FPS in light mode.
+2. The Home feed screen: full-screen live rooms to swipe, see-through floating chat, Follow, Like, Share and Request to Join. It uses sample rooms clearly labelled "Preview". **Written.** Wait for my approval before starting step 3.
+3. Server and accounts, so follows, likes and chat are real between phones. Remove the preview rooms from the release build. Ask me before anything that costs money.
+4. Loading games from the cloud, proved with one tiny test game.
+5. ShatterCast solo, delivered that way.
+6. Going live and spectating, room links, then co-op and voice with host approval.
+7. Racing, using only the game interface.
+8. Signed .aab and Play requirements.
+9. TV mode.
 
 Test each step before the next. Report measured performance, and say what was not tested on a real phone. Finish with the Codespaces steps, how to install the APK, and a checklist of what I must do in Play Console.

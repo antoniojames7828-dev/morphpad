@@ -1,6 +1,6 @@
 {
   "name": "morphpad",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "MorphPad: Live Gaming Hub (Android app shell and touch gamepad)",
   "type": "module",
@@ -17,6 +17,7 @@
     "@capacitor/android": "^9.2.1",
     "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
+    "@capacitor/share": "^9.0.3",
     "three": "^0.188.0"
   },
   "devDependencies": {

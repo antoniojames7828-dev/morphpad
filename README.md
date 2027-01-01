@@ -2,7 +2,7 @@
 
 An Android gaming app that feels like a live-video feed. People watch others play, join them in co-op, and play alone. The full plan is in [CLAUDE.md](CLAUDE.md).
 
-**Now:** step 1 of the build order. The app opens, and a touch gamepad can be tried on a target range in a rain-soaked ruin. There is no server yet, so the Home, Go Live and Following tabs only say what is coming.
+**Now:** step 2 of the build order. Home is a feed of full-screen rooms to swipe, with chat, Follow, Like, Share and Request to join. The rooms are samples labelled "Preview": there is no server yet, so nothing is sent and follows stay on the phone. The Games tab opens the controller test, a target range in a rain-soaked ruin.
 
 ## Get the app on a phone
 
@@ -17,6 +17,7 @@ Every push builds a new APK. Nothing needs to be installed on a computer.
 | Folder | What it holds |
 | --- | --- |
 | `src/app/` | The five tabs, settings and styles |
+| `src/feed/` | The Home feed; the sample rooms are in `previewRooms.js` |
 | `src/gamepad/` | Touch controls, compass, minimap, ammo and health |
 | `src/engine/` | Runs a game full screen, pauses it, and adjusts the 3D detail |
 | `src/games/` | The games; for now only the controller test |

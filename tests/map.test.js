@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { BOXES, TARGET_SPOTS } from '../src/games/controller-test/map.js';
 import { pushOut } from '../src/games/controller-test/physics.js';
-import { formatCount } from '../src/gamepad/Gamepad.js';
+import { formatCount } from '../src/gamepad/count.js';
 
 it('the start and every target stand clear of the walls', () => {
   for (const spot of [{ x: -1, z: 10 }, ...TARGET_SPOTS]) {

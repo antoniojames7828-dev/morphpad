@@ -234,7 +234,9 @@ function targetGeometry() {
   return new THREE.ExtrudeGeometry(shape, { depth: 0.03, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 1, curveSegments: 10 });
 }
 
-export function buildRuin(renderer, scene) {
+/** With `light`, starts in the simpler look that slower phones use. */
+export function buildRuin(renderer, scene, { light = false } = {}) {
+  const surface = light ? { size: 256, mapOnly: true } : {};
   const random = randomFrom(77);
   scene.fog = new THREE.FogExp2(HAZE, 0.0175);
   const sky = buildSky(renderer, scene);
@@ -253,8 +255,8 @@ export function buildRuin(renderer, scene) {
   fire.position.set(15, 1.3, -14);
   scene.add(fire);
 
-  const wallMaterial = new THREE.MeshStandardMaterial({ ...concrete({ seed: 3, tint: [150, 145, 136], bump: 1.35 }), roughness: 1, metalness: 0 });
-  const floorMaterial = new THREE.MeshStandardMaterial({ ...concrete({ seed: 12, tint: [128, 121, 112], wet: true, bump: 1.2 }), roughness: 1, metalness: 0 });
+  const wallMaterial = new THREE.MeshStandardMaterial({ ...concrete({ ...surface, seed: 3, tint: [150, 145, 136], bump: 1.35 }), roughness: 1, metalness: 0 });
+  const floorMaterial = new THREE.MeshStandardMaterial({ ...concrete({ ...surface, size: 512, seed: 12, tint: [128, 121, 112], wet: true, bump: 1.2 }), roughness: 1, metalness: 0 });
   const steel = new THREE.MeshStandardMaterial({ color: '#5a3b2a', roughness: 0.75, metalness: 0.5 });
 
   const pieces = [...BOXES.map(brokenBox), slab()];
@@ -312,7 +314,7 @@ export function buildRuin(renderer, scene) {
       if (material.isMeshLambertMaterial) continue;
       mesh.material = new THREE.MeshLambertMaterial({ map: material.map });
       // Without reflections the wet floor would look black, so lift it.
-      if (mesh === floor) mesh.material.color.setRGB(1.8, 2, 2.2);
+      if (mesh === floor) mesh.material.color.setRGB(1.35, 1.45, 1.55);
       material.normalMap?.dispose();
       material.roughnessMap?.dispose();
       material.dispose();
@@ -322,5 +324,6 @@ export function buildRuin(renderer, scene) {
     fire.visible = false;
     scene.add(new THREE.HemisphereLight('#aebdc7', '#4a4742', 1.1));
   };
+  if (light) simplify();
   return { sky, fire, floor, solid, targets, soft, simplify };
 }

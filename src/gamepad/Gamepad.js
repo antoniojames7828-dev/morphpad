@@ -5,6 +5,7 @@ import { ICONS } from './icons.js';
 import { Compass } from './Compass.js';
 import { Minimap } from './Minimap.js';
 import { SquadPanel } from './SquadPanel.js';
+import { formatCount } from './count.js';
 
 const el = (className, html = '') => {
   const node = document.createElement('div');
@@ -12,13 +13,6 @@ const el = (className, html = '') => {
   node.innerHTML = html;
   return node;
 };
-
-/** 940, 1.4K, 2.1M: short enough for the live badge. */
-export function formatCount(value) {
-  if (value < 1000) return String(value);
-  const [size, unit] = value < 999_950 ? [1000, 'K'] : [1_000_000, 'M'];
-  return `${(value / size).toFixed(1).replace(/\.0$/, '')}${unit}`;
-}
 
 /**
  * The touch gamepad and its heads-up display.

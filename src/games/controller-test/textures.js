@@ -69,30 +69,33 @@ function texture(data, size, { color = false } = {}) {
   return map;
 }
 
+/** Height of still water, in the same scale as the concrete around it. */
+const WATER_LEVEL = 0.5;
+
 /**
  * Weathered concrete: colour, bumps and shine from one height field.
- * With `wet`, low areas fill with still, mirror-like water.
+ * With `wet`, low areas fill with still, mirror-like water. `mapOnly` makes
+ * just the colour, for the lighter mode.
  */
-export function concrete({ size = 512, seed = 1, tint = [118, 114, 107], wet = false, bump = 2.6 }) {
+export function concrete({ size = 512, seed = 1, tint = [118, 114, 107], wet = false, bump = 2.6, mapOnly = false }) {
   const random = randomFrom(seed);
   const broad = layered(size, 3, 4, random);
   const fine = layered(size, 24, 4, random);
-  const veins = layered(size, 4, 4, random);
   const stains = layered(size, 5, 3, random);
   const height = new Float32Array(size * size);
-  const water = new Float32Array(size * size);
   const color = new Uint8ClampedArray(size * size * 4);
   const shine = new Uint8ClampedArray(size * size * 4);
   for (let p = 0; p < height.length; p += 1) {
-    const crack = 1 - smooth(0.002, 0.012, Math.abs(veins[p] - 0.5));
-    const broken = smooth(0.56, 0.6, broad[p]);
-    const pit = smooth(0.66, 0.74, fine[p]);
-    const pool = wet ? smooth(0.5, 0.42, broad[p]) : 0;
-    water[p] = pool;
-    height[p] = (broad[p] * 0.8 + fine[p] * (0.28 + broken * 0.5) - crack * 0.35 - pit * 0.2 - broken * 0.25) * (1 - pool);
-    const shade = (0.62 + fine[p] * 0.5 + broad[p] * 0.25 - broken * 0.16) * (1 - crack * 0.6) * (1 - pit * 0.25);
+    // Every change is gradual: a sharp step here shows up as a black line.
+    const broken = smooth(0.48, 0.74, broad[p]);
+    const pit = smooth(0.62, 0.86, fine[p]);
+    const pool = wet ? smooth(0.54, 0.38, broad[p]) : 0;
+    const rough = broad[p] * 0.8 + fine[p] * (0.28 + broken * 0.22) - pit * 0.1;
+    height[p] = rough + (WATER_LEVEL - rough) * pool;
+    const grit = 0.9 + random() * 0.2;
+    const shade = (0.45 + fine[p] * 0.9 + broad[p] * 0.2 - broken * 0.1) * (1 - pit * 0.15) * grit;
     const stain = smooth(0.52, 0.72, stains[p]);
-    const damp = wet ? 0.62 - pool * 0.3 : 1 - stain * 0.38;
+    const damp = wet ? 0.62 - pool * 0.17 : 1 - stain * 0.38;
     const rust = broken * stain * 0.3;
     color[p * 4] = tint[0] * shade * damp * (1 + rust);
     color[p * 4 + 1] = tint[1] * shade * damp;
@@ -102,6 +105,7 @@ export function concrete({ size = 512, seed = 1, tint = [118, 114, 107], wet = f
     shine[p * 4 + 1] = wet ? 150 - pool * 138 - stain * 45 : 232 - stain * 70;
     shine[p * 4 + 3] = 255;
   }
+  if (mapOnly) return { map: texture(color, size, { color: true }) };
   const normal = new Uint8ClampedArray(size * size * 4);
   const scale = (bump * size) / 128;
   for (let y = 0; y < size; y += 1) {

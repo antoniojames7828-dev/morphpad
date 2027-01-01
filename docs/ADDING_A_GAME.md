@@ -1,6 +1,6 @@
 # Adding a game
 
-For now a game is a folder in `src/games/` and is built into the app. Step 2 of the build order loads the same folders from the server and adds file signatures. Spectating and co-op (sending state, drawing as a spectator) join the interface in step 5.
+For now a game is a folder in `src/games/` and is built into the app. A later step of the build order loads the same folders from the server and adds file signatures. Spectating and co-op (sending state, drawing as a spectator) join the interface later still.
 
 ## 1. The manifest
 

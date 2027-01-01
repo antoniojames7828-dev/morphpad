@@ -26,6 +26,49 @@ const evaluate = async (expression) => {
 
 const began = Date.now();
 const say = (text) => console.log(`${Math.round((Date.now() - began) / 1000)}s ${text}`);
+const until = async (what, expression, seconds = 240) => {
+  const end = Date.now() + seconds * 1000;
+  while (Date.now() < end) {
+    if (await evaluate(expression)) {
+      say(what);
+      return;
+    }
+    await wait(1000);
+  }
+  throw new Error(`Gave up waiting: ${what}`);
+};
+const finger = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ id: 1, x, y }] });
+const middle = (selector) => evaluate(`(() => { const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [box.x + box.width / 2, box.y + box.height / 2]; })()`);
+const tap = async (selector) => {
+  const place = await middle(selector);
+  await finger('touchStart', ...place);
+  await finger('touchEnd');
+};
+
+await until('the feed shows live 3D', "!!document.querySelector('.room canvas.is-live')");
+execSync('adb exec-out screencap -p > shots/1-home.png');
+await tap('.room-say');
+await wait(4000);
+const keyboard = /mInputShown=true/.test(execSync('adb shell dumpsys input_method').toString());
+const bar = await evaluate("({ bottom: document.querySelector('.composer-bar').getBoundingClientRect().bottom, page: innerHeight, screen: screen.height })");
+execSync('adb exec-out screencap -p > shots/2-keyboard.png');
+say(`typing bar: ${JSON.stringify({ keyboard, ...bar })}`);
+if (keyboard && (bar.bottom > bar.page + 1 || bar.page > bar.screen * 0.85)) throw new Error('The keyboard covers the typing bar');
+await send('Input.insertText', { text: 'hello' });
+await tap('.composer-bar button');
+await until('my message is in the chat', "!!document.querySelector('.chat-line.is-own')", 30);
+await wait(3000);
+await finger('touchStart', 150, 450);
+for (let step = 1; step <= 12; step += 1) {
+  await finger('touchMove', 150, 450 - step * 26);
+  await wait(16);
+}
+await finger('touchEnd');
+await until('swiped to the second room', "Math.round(document.querySelector('.feed-rooms').scrollTop / document.querySelector('.room').offsetHeight) === 1", 60);
+await until('the second room is live', "!!document.querySelectorAll('.room')[1].querySelector('canvas.is-live')");
+execSync('adb exec-out screencap -p > shots/3-second-room.png');
+await tap('[data-tab=games]');
+await wait(1500);
 await evaluate("document.querySelector('[data-play=controller-test]').click()");
 say('opened the controller test');
 let ready = false;
@@ -55,7 +98,7 @@ for (let step = 1; step <= 400 && !together; step += 1) {
   if (step % 10 === 0) together = await evaluate("!!document.querySelector('.checks-together.is-done')");
 }
 say(together ? 'moved, looked and fired together' : 'did not manage all three together');
-execSync('adb exec-out screencap -p > shots/2-three-fingers.png');
+execSync('adb exec-out screencap -p > shots/4-three-fingers.png');
 await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 await wait(500);
 const result = await evaluate(`({
