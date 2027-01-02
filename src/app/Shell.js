@@ -106,7 +106,7 @@ export class Shell {
   games() {
     const card = (game) => `
       <button class="game-card" data-play="${game.id}">${game.cover}
-        <span class="game-card-text">${game.controlTest ? '<span class="test-chip">Control test</span>' : ''}<strong>${game.name}</strong><span>${game.description}</span></span>
+        <span class="game-card-text">${game.controlTest ? '<span class="test-chip">Control test</span>' : ''}${game.firstLook ? '<span class="look-chip">First look</span>' : ''}<strong>${game.name}</strong><span>${game.description}</span></span>
       </button>`;
     const real = GAMES.filter((game) => !game.controlTest);
     const tests = GAMES.filter((game) => game.controlTest);

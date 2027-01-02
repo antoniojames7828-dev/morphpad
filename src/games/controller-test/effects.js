@@ -11,14 +11,15 @@ const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 
 /** Sparks, smoke, shells, tracers, flashes and rain. Made once, then reused. */
 export class Effects {
-  constructor(scene, soft) {
+  /** @param {{rain?:boolean}} options `rain: false` for a place that brings its own */
+  constructor(scene, soft, { rain = true } = {}) {
     this.scene = scene;
     this.holder = new THREE.Object3D();
     this.buildSparks();
     this.buildPuffs(soft);
     this.buildShells();
     this.buildTracers();
-    this.buildRain();
+    if (rain) this.buildRain();
     this.light = new THREE.PointLight('#ffb25e', 0, 16, 1.9);
     this.lightFade = 20;
     scene.add(this.light);
@@ -162,18 +163,24 @@ export class Effects {
     tracer.mesh.lookAt(to);
   }
 
-  update(seconds, camera, fire) {
-    this.light.intensity *= Math.exp(-this.lightFade * seconds);
-    this.rainMaterial.uniforms.time.value = (this.rainMaterial.uniforms.time.value + seconds) % 264;
-    this.rainMaterial.uniforms.centre.value.copy(camera.position);
+  /** A fire's flicker and smoke. */
+  burn(seconds, fire) {
     const time = performance.now() / 1000;
     fire.intensity = 55 + Math.sin(time * 9) * 9 + Math.sin(time * 23) * 7;
-
     this.smokeClock -= seconds;
     if (this.smokeClock <= 0) {
       this.smokeClock = 0.75;
       this.smoke(fire.position, { from: 1, to: 4.5, span: 5, strength: 0.34, rise: 1, color: '#4d4a47' });
     }
+  }
+
+  update(seconds, camera, fire = null) {
+    this.light.intensity *= Math.exp(-this.lightFade * seconds);
+    if (this.rainMaterial) {
+      this.rainMaterial.uniforms.time.value = (this.rainMaterial.uniforms.time.value + seconds) % 264;
+      this.rainMaterial.uniforms.centre.value.copy(camera.position);
+    }
+    if (fire) this.burn(seconds, fire);
 
     this.sparks.forEach((spark, index) => {
       if (spark.life > 0) {

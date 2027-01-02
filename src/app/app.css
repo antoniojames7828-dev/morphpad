@@ -70,7 +70,9 @@ button { cursor: pointer; }
 
 .game-list { display: grid; gap: 16px; }
 .game-card { padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: var(--raised); color: inherit; text-align: left; }
-.game-card svg { display: block; width: 100%; }
+.game-card svg, .game-card img { display: block; width: 100%; }
+.game-card img { aspect-ratio: 320 / 150; object-fit: cover; }
+.look-chip { justify-self: start; margin-bottom: 4px; padding: 2px 9px; border-radius: 6px; background: #06b6d4; color: #04222a !important; font-size: 12.5px; font-weight: 700; }
 /* These only try the buttons; the real games come later. */
 .test-chip { justify-self: start; margin-bottom: 4px; padding: 2px 9px; border-radius: 6px; background: #ffb454; color: #2b1a00 !important; font-size: 12.5px; font-weight: 700; }
 .game-card-text { display: grid; gap: 2px; padding: 14px 16px 16px; }

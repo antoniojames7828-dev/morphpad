@@ -2,7 +2,7 @@
 
 An Android gaming app that feels like a live-video feed. People watch others play, join them in co-op, and play alone. The full plan is in [CLAUDE.md](CLAUDE.md).
 
-**Now:** the first fixes of the current build order are in; putting the server online is next. Home is a feed of full-screen rooms to swipe, Inbox holds notifications and private chats, and the Games tab has two control tests. All people, rooms and chats are samples labelled "Preview": nothing is sent yet, and follows and chats stay on the phone.
+**Now:** the first look of Last Don, the main game: one corner of the harbour, in the Games tab. Home is a feed of full-screen rooms to swipe and Inbox holds notifications and private chats. All people, rooms and chats are samples labelled "Preview": nothing is sent yet, and follows and chats stay on the phone.
 
 ## Get the app on a phone
 
@@ -28,6 +28,7 @@ The next build uses it. Without the secret, builds use a temporary test key. Cha
 | Folder | What it holds |
 | --- | --- |
 | `src/app/` | The five tabs, settings and styles |
+| `src/games/last-don/` | The main game; its models and textures are made by `art/last-don/` |
 | `src/feed/` | The Home feed; the sample rooms are in `previewRooms.js` |
 | `src/inbox/` | Notifications and private chats; the samples are in `previewInbox.js` |
 | `src/social/` | The sample people, their pictures and the sample players |

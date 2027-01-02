@@ -222,4 +222,18 @@ try {
   await pad.unplug();
 }
 await until('the touch buttons are back after it disconnects', "!document.querySelector('.is-physical') && document.querySelector('.gp-button').getBoundingClientRect().width > 20", 60);
+
+// Last Don: the harbour corner opens, fires, and closes again.
+await evaluate("document.querySelector('.gp-menu').click(), document.querySelector('[data-do=exit]').click()");
+await until('back at the games', "!document.querySelector('.game') && !!document.querySelector('[data-play=last-don]')", 60);
+await evaluate("document.querySelector('[data-play=last-don]').click()");
+await until('Last Don runs', "!!document.querySelector('.gp-ammo b')?.textContent && !document.querySelector('.game-message') && /FPS/.test(document.querySelector('.bar-signal')?.textContent ?? '')", 240);
+await wait(4000);
+execSync('adb exec-out screencap -p > shots/12-last-don.png');
+const trigger = await middle('[data-key=rb]');
+const before30 = await evaluate("Number(document.querySelector('.gp-ammo b').textContent)");
+await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ id: 1, x: trigger[0], y: trigger[1] }] });
+await until('the rifle fires', `Number(document.querySelector('.gp-ammo b').textContent) < ${before30}`, 60);
+await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+say(`Last Don: ${await evaluate("document.querySelector('.bar-signal').textContent")} on this virtual phone without a graphics chip`);
 socket.close();

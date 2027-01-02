@@ -92,20 +92,41 @@ As on the right phone: live status, who joined or wants to join, invite, voice a
 - Up to 10 players; each game sets its own maximum.
 - Very small, see-through round photos with small names, in two rows of five in the top left, beside LB.
 - They never cover the middle, the crosshair or any control, and never block touches. No pop-ups or sounds.
-- Names fade after a few seconds. A circle gets brighter while that player talks and turns grey if they are out.
+- Names fade after a few seconds. A live ring shows who is speaking, on the phone and on TV, once voice works. The circle turns grey if that player is out.
 - The pause menu can hide the rows. Players without a photo show their first letter.
 
 ### Shooter display
 `docs/gamepad.png` is concept art for the mood; keep the 3D as realistic as performance allows. Compass with objective and ping at the top, minimap beside RB, ammo and health at the bottom in the middle.
 
 ## Games at launch
-1. **ShatterCast: Tactical FPS:** rooftop arena; full-body first person; destructible cover; operators Apex, Ghost, Doc, Anvil, Shadow, Fuse, Phantom, Vortex.
+1. **Last Don:** the main game (below). It takes the place of ShatterCast.
 2. **Apex Drift: Street Racing:** neon night circuit with drift physics.
 
-Later: Horde Survival Co-Op, Crowd Chaos Party.
+Later: Horde Survival Co-Op, Crowd Chaos Party. Controller test and Car test are only control tests, not games.
+
+## Last Don
+My original tactical shooter for 1 to 10 players.
+- **Place:** a gritty, realistic, rainy Mediterranean harbour.
+- **Start:** an 8-second boat or helicopter intro that can be skipped, with radio subtitles.
+- **View:** a switch between full body (your own legs, vest and shadow) and weapon and hands. Also saved in Profile.
+- **Moving:** tactical sprint, crouch-slide, climb and vault.
+- **Shooting:** aim down sights, recoil, and dragging the Fire button to aim while firing.
+- **World:** cover that breaks; power boxes that black out the lights, and then flashlights.
+- **Players:** 1 to 10. Bots fill empty places and leave as people join.
+- **Spectators** can send supply drops or rain, within limits the host sets.
+- **Only original or legally free art, sounds and names.** `art/last-don/README.md` lists where everything comes from; keep it up to date.
+
+How it is built (keep to this, so it stays fast):
+- Models, textures and light are made by the Blender scripts in `art/last-don/`. The lamps and the sky light are baked into one picture, so the phone does not work them out.
+- Two kinds of surfaces: full ones, and quick ones for slower phones (`quickSurface`, `quickFigure`). Every new thing needs both, and the quick one must look good: it is what my phone uses.
+- Walking and bullets use the plain boxes in `src/games/last-don/map.js`.
+
+**First look: written**, waiting for my OK: one harbour corner with one soldier, one rifle, rain and lighting. Nothing more of Last Don until I approve the look.
 
 ## Later phase: TV mode
 The phone pairs with a TV or laptop by 4-digit code or QR code and acts as the controller (`/tv`, `/controller`), with tilt steering and haptics. A gamepad works too, on the phone or straight on the laptop.
+
+Up to 4 players can drop in and play together on one screen. Each uses a phone or a gamepad as controller.
 
 Follow these two pictures. They replace any earlier TV design. They say "CloudPlay"; the name is **MorphPad**.
 - `docs/screens/tv-live-game.jpg`: the live game large on the left, with a panel on the right for the host, viewers, voice, `Join co-op squad`, chat, emoji reactions and the message box.
@@ -116,6 +137,8 @@ Follow these two pictures. They replace any earlier TV design. They say "CloudPl
 - Names, photos and counts are real, as everywhere else.
 
 ## Tech
+- Keep these tools: Capacitor, Three.js and Cloudflare. Games run on the device.
+- Keep everything free. Ask me before anything that could cost money.
 - Capacitor Android app (`com.morphpad.gaminghub`), Three.js with WebGL2.
 - Server in `server/`: Cloudflare Workers, Durable Objects and a D1 database, starting on the free plan. It replaces the Node.js server of the first plan. See `server/README.md`.
 - Sign-in with Google, so there are no passwords to store.
@@ -146,13 +169,16 @@ Already built: the app shell, one controller for every game, the Home feed, Inbo
 7. Controller test and Car test are labelled as control tests.
 8. A permanent, private signing key. The build is ready for it; I still have to save the key in GitHub (see `README.md`).
 
+### Now: the first look of Last Don
+**Written**, waiting for my OK (see **Last Don**).
+
 ### Then, in this order
 1. Server online: Google sign-in, profiles (gamer tag, avatar, followers, following, privacy setting), follows, likes, chat, Inbox, report and block. Remove all sample data.
 2. Loading games from the cloud, proved with one tiny test game.
-3. ShatterCast shooter, single player.
+3. Last Don, single player with bots, in the order of its list above. It starts once I approve the first look.
 4. Going live, watching, room links, host approval, up to 10 players, voice chat and a mic mute button.
 5. Apex Drift racing.
-6. TV mode, following the two pictures in `docs/screens/`, with code or QR pairing.
+6. TV mode, following the two pictures in `docs/screens/`, with code or QR pairing and up to 4 players on one screen.
 7. Last: prepare for Google Play.
 
 ### Rules for every step
