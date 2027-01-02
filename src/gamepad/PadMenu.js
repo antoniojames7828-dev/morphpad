@@ -2,9 +2,9 @@ const REPEAT_FIRST_MS = 380;
 const REPEAT_MS = 150;
 const PUSHED = 0.6;
 /** What is on top decides what the gamepad can reach. */
-const LAYERS = ['.sheet', '.bar-card:not([hidden])', '.pause:not([hidden])', '.game-message', '#app'];
+const LAYERS = ['.sheet', '.bar-card:not([hidden])', '.pause:not([hidden])', '.operators', '.game-message', '#app'];
 const REACHABLE = 'button:not([disabled]), input:not([disabled])';
-const START_WITH = '[data-do=resume], .is-yes, .bar-friend:not([disabled]), .sheet button, .game-message button';
+const START_WITH = '[data-do=resume], [data-do=play], .is-yes, .bar-friend:not([disabled]), .sheet button, .game-message button';
 
 /**
  * The nearest box in a direction. Straight ahead counts for more than near.

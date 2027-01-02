@@ -227,7 +227,11 @@ await until('the touch buttons are back after it disconnects', "!document.queryS
 await evaluate("document.querySelector('.gp-menu').click(), document.querySelector('[data-do=exit]').click()");
 await until('back at the games', "!document.querySelector('.game') && !!document.querySelector('[data-play=last-don]')", 60);
 await evaluate("document.querySelector('[data-play=last-don]').click()");
-await until('Last Don runs', "!!document.querySelector('.gp-ammo b')?.textContent && !document.querySelector('.game-message') && /FPS/.test(document.querySelector('.bar-signal')?.textContent ?? '')", 240);
+await until('Last Don shows the soldiers', "!!document.querySelector('.operators [data-do=play]') && !document.querySelector('.game-message')", 300);
+await wait(3000);
+execSync('adb exec-out screencap -p > shots/11-last-don-soldiers.png');
+await evaluate("document.querySelector('.operators [data-do=play]').click()");
+await until('Last Don runs', "!document.querySelector('.operators') && !!document.querySelector('.gp-ammo b')?.textContent && !document.querySelector('.game-message') && /FPS/.test(document.querySelector('.bar-signal')?.textContent ?? '')", 240);
 await wait(4000);
 execSync('adb exec-out screencap -p > shots/12-last-don.png');
 const trigger = await middle('[data-key=rb]');

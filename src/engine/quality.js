@@ -1,6 +1,8 @@
 /** What the phone must draw a frame in to hold 60 FPS, with a little room. */
 const FRAME_BUDGET_MS = 15;
 const LOWEST_SCALE = 0.65;
+/** A game may allow itself to go below that while playing (`lowestScale`). */
+const LOWEST_SAVED = 0.5;
 const WARM_FRAMES = 4;
 const TIMED_FRAMES = 7;
 /** A very slow phone has told us enough after this long. */
@@ -19,13 +21,13 @@ const read = () => {
 /** How this game ran last time on this phone, or null. A new version is measured again. */
 export function savedQuality({ id, version }) {
   const saved = read()[id];
-  if (saved?.version !== version || !(saved.scale >= LOWEST_SCALE && saved.scale <= 1)) return null;
-  return { scale: saved.scale, simple: saved.simple === true };
+  if (saved?.version !== version || !(saved.scale >= LOWEST_SAVED && saved.scale <= 1)) return null;
+  return { scale: saved.scale, simple: saved.simple === true, lightest: saved.lightest === true };
 }
 
-export function rememberQuality({ id, version }, { scale, simple }) {
+export function rememberQuality({ id, version }, { scale, simple, lightest = false }) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...read(), [id]: { version, scale, simple } }));
+    localStorage.setItem(KEY, JSON.stringify({ ...read(), [id]: { version, scale, simple, lightest } }));
   } catch {
     // Storage is full or blocked: the phone is simply measured again next time.
   }
@@ -35,10 +37,10 @@ export function rememberQuality({ id, version }, { scale, simple }) {
  * The sharpness a phone can hold, from the time one frame takes at full size.
  * `simple` means that even the lowest sharpness would be too slow.
  */
-export function pickQuality(frameMs) {
+export function pickQuality(frameMs, lowest = LOWEST_SCALE) {
   const wanted = Math.sqrt(FRAME_BUDGET_MS / Math.max(1, frameMs));
-  const scale = Math.max(LOWEST_SCALE, Math.min(1, Math.round(wanted * 20) / 20));
-  return { scale, simple: wanted < LOWEST_SCALE - 0.03 };
+  const scale = Math.max(lowest, Math.min(1, Math.round(wanted * 20) / 20));
+  return { scale, simple: wanted < lowest - 0.03 };
 }
 
 /**

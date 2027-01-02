@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import scene3d from './assets/harbour.glb?url';
 import lightUrl from './assets/harbour_light.webp';
-import cloudsUrl from './assets/clouds.webp';
+import skyUrl from './assets/sky.webp';
 import coastUrl from './assets/coast.webp';
 import puddlesUrl from './assets/puddles.png';
 import ripplesUrl from './assets/ripples.png';
@@ -22,11 +22,15 @@ import soft from './assets/soft.webp';
 import softN from './assets/soft_n.webp';
 import baked from './assets/harbour.json';
 
-export const HAZE = '#26323d';
+export const HAZE = '#2b3743';
 /** What the brightest spot in the baked light stands for. */
 const LIGHT = baked.light * Math.PI;
-/** The ground as baked: Blender's x from -10.5 to 5.9 and y from -14 to 8. */
-const GROUND = { x: -10.5, z: -8, w: 16.4, d: 22 };
+/** Height of the water. */
+export const SEA = -0.85;
+/** The part of the ground that the puddle picture covers; it is mirrored beyond. */
+const GROUND = { x: -10, z: -10, w: 16.05, d: 24 };
+/** How far the joints between the cobbles seem to sink, in tiles. */
+const COBBLE_DEPTH = 0.008;
 
 /**
  * Detail maps hold brightness, roughness and a second colour: bare wall under
@@ -41,7 +45,46 @@ const KINDS = {
   soft: { maps: [soft, softN], under: '#000000', amount: 0, wet: 0.3, bump: 0.8 },
 };
 
-export const lamps = baked.lamps.map(([x, y, z], index) => ({ place: new THREE.Vector3(x, z, -y), post: index < 2 }));
+const place = ([x, y, z]) => new THREE.Vector3(x, z, -y);
+/** Every light in the bake. `power` is how strongly it lights rain and people. */
+export const lamps = [
+  ...baked.lights.lamp.map((at) => ({ place: place(at), kind: 'lamp', power: 1 })),
+  ...baked.lights.lantern.map((at) => ({ place: place(at), kind: 'lantern', power: 0.42 })),
+  ...baked.lights.porch.map((at) => ({ place: place(at), kind: 'porch', power: 0.3 })),
+];
+const headlights = baked.lights.head.map(([x, y, z, ...way]) => ({ place: place([x, y, z]), way: place(way), kind: 'head', power: 0.8 }));
+const LAMP_COLORS = { lamp: new THREE.Color('#ffab6b'), lantern: new THREE.Color('#ffb880'), porch: new THREE.Color('#ffb880'), head: new THREE.Color('#fff0d6') };
+const CANDELA = 34;
+
+/**
+ * Sets the two lamps that shine most on someone. Each loses what the third one
+ * gives, so nothing jumps when he walks from one lamp to the next.
+ */
+export function lightPerson(lights, at, floor = 0) {
+  const best = [...lamps, ...headlights].map((lamp) => {
+    const way = lamp.place.clone().sub(at);
+    const far = way.lengthSq();
+    way.normalize();
+    let strength = (lamp.power * CANDELA) / (1 + far);
+    // Lamps under the arcade shine there only; headlights shine ahead.
+    if (lamp.kind === 'porch') strength *= THREE.MathUtils.smoothstep(-at.x, 6.4, 7.4);
+    if (lamp.kind === 'lantern' && at.x < -7) strength *= 0.2;
+    if (lamp.kind === 'head') strength *= THREE.MathUtils.smoothstep(-way.dot(lamp.way), 0.86, 0.95) * 3;
+    return { lamp, way, strength };
+  }).sort((a, b) => b.strength - a.strength);
+  const rest = best[2].strength;
+  for (let i = 0; i < 2; i += 1) {
+    const { lamp, way, strength } = best[i];
+    const left = strength - rest;
+    lights.lampWay.value[i].copy(way);
+    lights.lampColor.value[i].copy(LAMP_COLORS[lamp.kind]).multiplyScalar(left * 1.5);
+    lights.lampPlace.value[i].copy(lamp.place);
+    lights.lampShade.value[i] = lamp.kind === 'head' ? 0 : Math.min(0.88, left * 1.6);
+  }
+  lights.floorHeight.value = floor;
+}
+/** The ones near enough to matter for the rain: two street lamps and two lanterns. */
+export const nearLamps = [lamps[0], lamps[1], lamps[3], lamps[5]];
 
 const images = new THREE.TextureLoader();
 export function picture(url, { color = false, repeat = true, anisotropy = 4 } = {}) {
@@ -104,8 +147,15 @@ function surface(name, [detail, bump], { light, thin, ground, shared }) {
           #endif
           float water;
         #endif`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        vec2 tileAt = vRoughnessMapUv;
+        #ifdef GROUND
+          // The view slides over the stones, so the joints look deep.
+          vec3 over = normalize(cameraPosition - vPlace);
+          tileAt += vec2(-over.x, over.z) / max(over.y, 0.22) * (texture2D(normalMap, tileAt).b - 0.75) * -${COBBLE_DEPTH.toFixed(3)};
+        #endif`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec4 detail = texture2D(roughnessMap, vRoughnessMapUv);
+        vec4 detail = texture2D(roughnessMap, tileAt);
         diffuseColor.rgb = mix(diffuseColor.rgb * detail.r * 2.0, under * (0.5 + detail.r), detail.b * amount);
         #ifdef GROUND
           // A second, larger look at the tile breaks up the repeat.
@@ -123,9 +173,13 @@ function surface(name, [detail, bump], { light, thin, ground, shared }) {
         #ifdef GROUND
           roughnessFactor = mix(roughnessFactor + 0.10, 0.03, water);
         #endif`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        #ifdef GROUND
+      .replace('#include <normal_fragment_maps>', `
+        #ifndef GROUND
+          #include <normal_fragment_maps>
+        #else
         {
+          vec2 stones = (texture2D(normalMap, tileAt).rg - 0.5) * 2.0;
+          normal = normalize((viewMatrix * vec4(normalize(vec3(stones.x * 1.5, 1.0, -stones.y * 1.5)), 0.0)).xyz);
           // Rings from the drops, and a breath of wind on the water.
           vec2 rings = vec2(0.0);
           for (int i = 0; i < 2; i++) {
@@ -159,7 +213,8 @@ function surface(name, [detail, bump], { light, thin, ground, shared }) {
           vec2 bend = (normal - up).xz * mix(0.11, 0.05, water); vec2 at = gl_FragCoord.xy / mirrorSize; at.y = 1.0 - at.y;
           float smear = mix(3.4, 0.0, water);
           vec3 image = textureLod(mirror, clamp(at + vec2(bend.x, -abs(bend.y)), 0.002, 0.998), smear).rgb;
-          radiance = image;
+          vec3 streak = textureLod(mirror, clamp(at + vec2(bend.x * 1.4, -abs(bend.y) - 0.07), 0.002, 0.998), 3.6).rgb + textureLod(mirror, clamp(at + vec2(bend.x * 0.6, -abs(bend.y) - 0.15), 0.002, 0.998), 4.2).rgb;
+          radiance = mix(image * 0.5 + streak * 0.35, image, water);
         }
         #endif`);
   };
@@ -205,7 +260,12 @@ function quickSurface(name, [detail, bump], { light, thin, ground, shared, flash
       #endif
       #include <fog_pars_fragment>
       void main() {
-        vec4 detail = texture2D(detailMap, tile);
+        vec2 tileAt = tile;
+        #ifdef GROUND
+          vec3 over = normalize(cameraPosition - vPlace);
+          tileAt += vec2(-over.x, over.z) / max(over.y, 0.22) * (texture2D(bumps, tile).b - 0.75) * -${COBBLE_DEPTH.toFixed(3)};
+        #endif
+        vec4 detail = texture2D(detailMap, tileAt);
         vec3 color = mix(paint * detail.r * 2.0, under * (0.5 + detail.r), detail.b * amount);
         #ifdef THIN
           vec3 light = vBaked;
@@ -216,21 +276,31 @@ function quickSurface(name, [detail, bump], { light, thin, ground, shared, flash
         vec3 way = flashPlace - vPlace; float far = dot(way, way);
         light = light * bakedLight + vec3(1.0, 0.62, 0.3) * flashPower * max(0.0, dot(n, way)) / ((1.0 + far) * sqrt(far + 0.01));
         #ifdef GROUND
-          color *= 0.72 + 0.56 * texture2D(detailMap, tile * 0.173 + 0.31).r;
           float level = texture2D(puddles, (vPlace.xz - vec2(${GROUND.x.toFixed(1)}, ${GROUND.z.toFixed(1)})) / vec2(${GROUND.w.toFixed(1)}, ${GROUND.d.toFixed(1)})).r;
+          // The same picture breaks up the repeat of the stones.
+          color *= 0.84 + 0.55 * level;
           float water = smoothstep(0.27, 0.44, level + detail.b * 0.16 - detail.r * 0.10);
-          color *= mix(0.62, 0.34, water) * light;
-          vec2 stones = (texture2D(bumps, tile).rg - 0.5) * 2.0;
-          vec4 drop = texture2D(ripples, vPlace.xz * 0.95); float age = fract(drop.b + time * 1.15);
-          float ring = sin(clamp((age - 1.0 + drop.a) * 9.0, 0.0, 3.0) * 3.14159) * step(0.004, drop.a) * (1.0 - age) * (1.0 - age);
-          vec2 wind = (texture2D(waves, vPlace.xz * 0.21 + time * vec2(0.021, 0.013)).rg - 0.5) * 0.05;
-          vec2 slope = mix(stones * vec2(0.55, -0.55), (drop.rg * 2.0 - 1.0) * ring * 0.30 + wind, water);
+          color *= mix(0.60, 0.30, water) * light;
+          vec2 stones = (texture2D(bumps, tileAt).rg - 0.5) * 2.0;
+          vec2 slope = stones * vec2(0.55, -0.55);
+          // Only where there is water: rings of the drops, and the wind.
+          if (water > 0.01) {
+            vec4 drop = textureLod(ripples, vPlace.xz * 0.95, 0.0); float age = fract(drop.b + time * 1.15);
+            float ring = sin(clamp((age - 1.0 + drop.a) * 9.0, 0.0, 3.0) * 3.14159) * step(0.004, drop.a) * (1.0 - age) * (1.0 - age);
+            vec2 wind = (textureLod(waves, vPlace.xz * 0.21 + time * vec2(0.021, 0.013), 0.0).rg - 0.5) * 0.05;
+            slope = mix(slope, (drop.rg * 2.0 - 1.0) * ring * 0.30 + wind, water);
+          }
           vec3 eye = normalize(cameraPosition - vPlace); vec3 up = normalize(vec3(-slope.x, 1.0, -slope.y));
           float edge = pow(1.0 - clamp(dot(up, eye), 0.0, 1.0), 5.0);
           vec2 at = gl_FragCoord.xy / mirrorSize; at.y = 1.0 - at.y;
           vec2 bend = (viewMatrix * vec4(-slope.x, 0.0, -slope.y, 0.0)).xy * mix(0.10, 0.05, water);
-          vec3 image = texture2D(mirror, clamp(at + vec2(bend.x, -abs(bend.y)), 0.002, 0.998), mix(3.2, 0.0, water)).rgb;
-          color += image * mix(0.05 + 0.34 * edge, 0.035 + 0.85 * edge, water);
+          vec3 image = textureLod(mirror, clamp(at + vec2(bend.x, -abs(bend.y)), 0.002, 0.998), mix(3.2, 0.5, water)).rgb;
+          // Wet stones pull the lamps into long streaks.
+          if (water < 0.99) {
+            vec3 streak = textureLod(mirror, clamp(at + vec2(bend.x * 1.4, -abs(bend.y) - 0.07), 0.002, 0.998), 3.6).rgb + textureLod(mirror, clamp(at + vec2(bend.x * 0.6, -abs(bend.y) - 0.15), 0.002, 0.998), 4.2).rgb;
+            image = mix(image * 0.5 + streak * 0.3, image, water);
+          }
+          color += image * mix(0.07 + 0.42 * edge, 0.035 + 0.85 * edge, water);
         #else
           // Rain leaves a thin shine where a surface is seen from the side or faces up.
           vec3 eye = normalize(cameraPosition - vPlace); float side = 1.0 - clamp(dot(n, eye), 0.0, 1.0);
@@ -244,27 +314,44 @@ function quickSurface(name, [detail, bump], { light, thin, ground, shared, flash
   });
 }
 
-/** Dusk clouds all round, with the old town and its lights across the water. */
+/** Bulbs, neon and lit windows. Behind the panes hang curtains, so no window is a flat bright sheet. */
+function glowing() {
+  return new THREE.ShaderMaterial({
+    name: 'glowing',
+    vertexShader: 'attribute vec3 color; varying vec3 paint; varying vec3 vPlace; void main() { paint = color; vec4 world = modelMatrix * vec4(position, 1.0); vPlace = world.xyz; gl_Position = projectionMatrix * viewMatrix * world; }',
+    fragmentShader: `varying vec3 paint; varying vec3 vPlace;
+      void main() {
+        vec3 color = paint * 9.0;
+        if (paint.r < 0.3 && paint.g < paint.r * 0.75) {
+          float across = vPlace.x + vPlace.z; float room = fract(sin(floor(vPlace.y / 3.1) * 17.3 + floor(across / 2.3) * 7.1) * 437.5);
+          float folds = 0.72 + 0.20 * sin(across * 46.0 + sin(vPlace.y * 2.0) * 0.8) + 0.08 * sin(across * 113.0);
+          color = vec3(1.0, 0.52, 0.19) * (0.16 + 0.34 * room) * folds * (0.75 + 0.35 * sin(vPlace.y * 1.9 + room * 6.0));
+        }
+        gl_FragColor = vec4(color, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+/** Storm clouds, and the old town across the bay with its lights. */
 function sky(coast, clouds) {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
-    uniforms: { coast: { value: coast }, clouds: { value: clouds }, time: { value: 0 } },
+    uniforms: { coast: { value: coast }, clouds: { value: clouds }, flash: { value: 0 } },
     vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.0); gl_Position.z = gl_Position.w; }',
-    fragmentShader: `varying vec3 way; uniform sampler2D coast; uniform sampler2D clouds; uniform float time;
+    fragmentShader: `varying vec3 way; uniform sampler2D coast; uniform sampler2D clouds; uniform float flash;
       void main() {
-        vec3 d = normalize(way); vec2 p = d.xz / (max(d.y, 0.0) + 0.16) * 0.075 + time * 0.0006;
-        float cloud = texture2D(clouds, p).r * 0.72 + texture2D(clouds, p * 2.7 + 0.4).r * 0.28;
-        vec3 haze = vec3(0.062, 0.088, 0.118);
-        vec3 color = mix(vec3(0.018, 0.028, 0.044), vec3(0.085, 0.112, 0.145), smoothstep(0.28, 0.74, cloud));
-        // A last bit of daylight low in the west, over the sea.
-        float west = pow(max(0.0, dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(0.9, 0.0, -0.45)))), 3.0);
-        vec3 low = mix(haze, vec3(0.20, 0.155, 0.125), west * 0.75);
-        color = mix(low, color, smoothstep(0.0, 0.42, d.y));
-        float high = (d.y + 0.012) / 0.155;
-        if (high > 0.0 && high < 1.0) {
-          vec4 shore = texture2D(coast, vec2(atan(d.z, d.x) / 6.28319 + 0.5, 1.0 - high));
-          color = mix(color, pow(shore.rgb, vec3(2.2)) * 0.95, shore.a * 0.9);
+        vec3 d = normalize(way); float round = -atan(d.z, d.x);
+        float up = asin(clamp(d.y, -1.0, 1.0)); float high = clamp(up / 1.5708, 0.0, 1.0);
+        vec3 color = texture2D(clouds, vec2(round / 6.28319 + 0.5, 1.0 - pow(high, 0.625))).rgb / 1.6;
+        color *= 1.0 + flash * 5.0 * smoothstep(0.02, 0.3, color.b * 3.0);
+        // The painted shore runs from straight down the street to well past the open sea.
+        float along = (105.0 - degrees(round)) / 205.0; float tall = (degrees(up) + 1.5) / 20.5;
+        if (along > 0.0 && along < 1.0 && tall > 0.0 && tall < 1.0) {
+          vec4 shore = texture2D(coast, vec2(along, 1.0 - tall));
+          color = mix(color, shore.rgb * (1.0 + flash * 0.6), shore.a);
         }
         gl_FragColor = vec4(color, 1.0);
         #include <tonemapping_fragment>
@@ -273,51 +360,91 @@ function sky(coast, clouds) {
   });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 24), material);
   dome.frustumCulled = false;
-  dome.renderOrder = -1;
+  // Drawn after the houses, so only the sky that shows is worked out.
+  dome.renderOrder = 1;
   return dome;
 }
 
-/** The sea: dark, moving, and brighter where the lamps of the quay reach it. */
+/** The sea: swell that lifts near the quay, and the town and lamps mirrored in it. */
 function sea(waves, shared) {
   const material = new THREE.ShaderMaterial({
     fog: true,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { waves: { value: null }, time: { value: 0 }, lamps: { value: lamps.slice(0, 2).map(({ place }) => place) } }]),
-    vertexShader: `varying vec3 place; #include <fog_pars_vertex>
-      void main() { place = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(place, 1.0); gl_Position = projectionMatrix * mvPosition; #include <fog_vertex>
-      }`.replace('#include <fog_pars_vertex>', '\n#include <fog_pars_vertex>\n').replace('#include <fog_vertex>', '\n#include <fog_vertex>\n'),
-    fragmentShader: `varying vec3 place; uniform sampler2D waves; uniform float time; uniform vec3 lamps[2];
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { lamps: { value: lamps.slice(0, 3).map(({ place: at }) => at) } }]),
+    vertexShader: `varying vec3 place; varying float lift; uniform float time;
+      #include <fog_pars_vertex>
+      void main() {
+        place = (modelMatrix * vec4(position, 1.0)).xyz; float near = smoothstep(60.0, 8.0, distance(place.xz, cameraPosition.xz));
+        lift = sin(place.x * 0.62 + place.z * 0.21 + time * 1.25) * 0.5 + sin(place.x * -0.33 + place.z * 0.71 + time * 1.7) * 0.32 + sin(place.z * 1.9 + place.x * 1.1 - time * 2.6) * 0.14;
+        place.y += lift * 0.15 * near; vec4 mvPosition = viewMatrix * vec4(place, 1.0); gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `varying vec3 place; varying float lift; uniform sampler2D waves; uniform sampler2D mirror; uniform vec2 mirrorSize; uniform float time; uniform vec3 lamps[3];
       #include <fog_pars_fragment>
       void main() {
-        vec2 a = texture2D(waves, place.xz * 0.055 + time * vec2(0.012, 0.019)).rg - 0.5; vec2 b = texture2D(waves, place.zx * 0.16 - time * vec2(0.027, 0.011)).rg - 0.5;
-        vec3 n = normalize(vec3((a.x * 0.9 + b.x * 0.55) , 1.0, (a.y * 0.9 + b.y * 0.55)));
-        vec3 eye = normalize(cameraPosition - place); float edge = pow(1.0 - max(dot(n, eye), 0.0), 5.0);
-        vec3 r = reflect(-eye, n); vec3 color = mix(vec3(0.005, 0.011, 0.015), mix(vec3(0.060, 0.070, 0.082), vec3(0.018, 0.027, 0.040), smoothstep(0.0, 0.45, r.y)), 0.03 + 0.60 * edge);
-        for (int i = 0; i < 2; i++) { vec3 l = lamps[i] - place; float far = length(l); color += vec3(1.0, 0.56, 0.24) * pow(max(dot(r, l / far), 0.0), 220.0) * 26.0 / (1.0 + far * 0.25); }
+        vec2 a = texture2D(waves, place.xz * 0.061 + time * vec2(0.013, 0.021)).rg - 0.5; vec2 b = texture2D(waves, place.zx * 0.19 - time * vec2(0.031, 0.012)).rg - 0.5;
+        vec3 eye = cameraPosition - place; float far = length(eye); eye /= far; float calm = 1.0 / (1.0 + far * 0.035);
+        vec2 swell = vec2(cos(place.x * 0.62 + place.z * 0.21 + time * 1.25) * 0.05, cos(place.x * -0.33 + place.z * 0.71 + time * 1.7) * 0.04);
+        vec2 slope = (a * 1.0 + b * 0.75) * (0.35 + calm) + swell; vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
+        float edge = 0.03 + 0.97 * pow(1.0 - clamp(dot(n, eye), 0.0, 1.0), 4.0); vec3 r = reflect(-eye, n);
+        vec2 at = gl_FragCoord.xy / mirrorSize; at.y = 1.0 - at.y; vec2 bend = (viewMatrix * vec4(-slope.x, 0.0, -slope.y, 0.0)).xy * vec2(0.11, 0.30);
+        vec3 image = textureLod(mirror, clamp(at + vec2(bend.x, -abs(bend.y)), 0.002, 0.998), 1.0).rgb;
+        vec3 color = vec3(0.006, 0.014, 0.017) + vec3(0.004, 0.012, 0.012) * (lift + 0.6) + image * edge * 0.86;
+        for (int i = 0; i < 3; i++) { vec3 l = lamps[i] - place; float d = length(l); color += vec3(1.0, 0.56, 0.24) * pow(max(dot(r, l / d), 0.0), 180.0) * 20.0 / (1.0 + d * 0.22); }
+        // Broken foam along the wall.
+        float foam = smoothstep(1.1, 0.0, place.x - 7.0) * smoothstep(0.02, 0.16, a.x + b.y + lift * 0.10); color += foam * vec3(0.05, 0.058, 0.062);
         gl_FragColor = vec4(color, 1.0);
-        #include <fog_fragment>
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        #include <fog_fragment>
       }`,
   });
-  material.uniforms.waves.value = waves;
-  material.uniforms.time = shared.time;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(260, 260).rotateX(-Math.PI / 2), material);
-  mesh.position.set(40, -1.65, 0);
-  return mesh;
-}
-
-/** Soft light hanging in the rain around each lamp. */
-function halo(soften) {
+  Object.assign(material.uniforms, { waves: { value: waves }, time: shared.time, mirror: shared.mirror, mirrorSize: shared.mirrorSize });
+  // Fine near the quay, coarse far out.
+  const near = new THREE.PlaneGeometry(34, 74, 56, 110).rotateX(-Math.PI / 2).translate(23.9, 0, 6);
   const group = new THREE.Group();
-  for (const { place, post } of lamps) {
-    for (const [size, strength] of post ? [[1.1, 0.9], [5.5, 0.17]] : [[0.75, 0.8], [3.2, 0.13]]) {
-      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: soften, color: post ? '#ff9a4a' : '#ffad66', opacity: strength, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-      sprite.position.copy(place);
-      sprite.scale.setScalar(size);
-      group.add(sprite);
-    }
+  for (const geometry of [near, new THREE.PlaneGeometry(900, 1200, 12, 12).rotateX(-Math.PI / 2).translate(456.9, -0.2, 6), new THREE.PlaneGeometry(900, 600).rotateX(-Math.PI / 2).translate(-300, -0.1, -310)]) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.y = SEA;
+    mesh.frustumCulled = false;
+    group.add(mesh);
   }
   return group;
+}
+
+/** Soft light hanging in the rain around every lamp, lantern, bulb and headlight. */
+function halo(soften) {
+  const glows = [
+    ...lamps.flatMap(({ place: at, kind }) => (kind === 'lamp' ? [[at, 1.0, 0.8, '#ff9a4a'], [at, 5.0, 0.15, '#ff9a4a']] : [[at, 0.75, 0.7, '#ffad66'], [at, 2.6, 0.11, '#ffad66']])),
+    ...baked.lights.bulb.map((at) => [place(at), 0.34, 0.55, '#ffb066']),
+    ...baked.lights.head.flatMap((at) => [[place(at), 0.95, 0.9, '#fff0d8'], [place(at), 4.2, 0.13, '#ffe9cc']]),
+    ...baked.lights.neon.map((at) => [place(at), 2.4, 0.2, at[3] === 'pink' ? '#ff3a70' : '#3dffa0']),
+  ];
+  const geometry = new THREE.InstancedBufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3));
+  geometry.setIndex([0, 1, 2, 0, 2, 3]);
+  const spots = new Float32Array(glows.length * 4);
+  const tints = new Float32Array(glows.length * 3);
+  glows.forEach(([at, size, strength, tint], index) => {
+    spots.set([at.x, at.y, at.z, size], index * 4);
+    new THREE.Color(tint).multiplyScalar(strength).toArray(tints, index * 3);
+  });
+  geometry.setAttribute('spot', new THREE.InstancedBufferAttribute(spots, 4));
+  geometry.setAttribute('tint', new THREE.InstancedBufferAttribute(tints, 3));
+  geometry.instanceCount = glows.length;
+  const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { soften: { value: soften } },
+    // Pulled a little towards the eye, so the lamp itself does not cut the glow in half.
+    vertexShader: 'attribute vec4 spot; attribute vec3 tint; varying vec2 at; varying vec3 glow; void main() { at = position.xy + 0.5; glow = tint; vec4 p = viewMatrix * vec4(spot.xyz, 1.0); p.xyz *= 1.0 - min(0.25, 0.3 / length(p.xyz)); p.xy += position.xy * spot.w; gl_Position = projectionMatrix * p; }',
+    fragmentShader: `varying vec2 at; varying vec3 glow; uniform sampler2D soften; void main() { gl_FragColor = vec4(glow * texture2D(soften, at).a, 1.0);
+      #include <colorspace_fragment>
+      }`,
+  }));
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  return mesh;
 }
 
 /** A round glow that fades to nothing. */
@@ -336,20 +463,21 @@ export function softSpot() {
 /** Loads and builds the whole place. */
 export async function buildHarbour(renderer, scene, simple) {
   const names = Object.keys(KINDS);
-  const [model, light, coast, clouds, puddles, ripples, waves, ...details] = await Promise.all([
-    loadModel(scene3d), picture(lightUrl, { color: true, repeat: false, anisotropy: 2 }), picture(coastUrl), picture(cloudsUrl), picture(puddlesUrl, { repeat: false }), picture(ripplesUrl), picture(waterUrl),
+  const [model, light, coast, storm, puddles, ripples, waves, ...details] = await Promise.all([
+    loadModel(scene3d), picture(lightUrl, { color: true, repeat: false, anisotropy: 2 }), picture(coastUrl, { color: true, repeat: false }), picture(skyUrl, { color: true }), picture(puddlesUrl), picture(ripplesUrl), picture(waterUrl),
     ...names.map((name) => Promise.all(KINDS[name].maps.map((url) => picture(url, { anisotropy: name === 'ground' ? 8 : 4 })))),
   ]);
   light.channel = 1;
+  puddles.wrapS = THREE.MirroredRepeatWrapping;
+  puddles.wrapT = THREE.MirroredRepeatWrapping;
   /** The muzzle flash, for the quick surfaces. */
   const flash = { place: { value: new THREE.Vector3() }, power: { value: 0 } };
   const shared = { time: { value: 0 }, puddles: { value: puddles }, ripples: { value: ripples }, waves: { value: waves }, mirror: { value: null }, mirrorSize: { value: new THREE.Vector2(1, 1) } };
-  scene.fog = new THREE.FogExp2(HAZE, 0.019);
-  const dome = sky(coast, clouds);
+  scene.fog = new THREE.FogExp2(HAZE, 0.0125);
+  const dome = sky(coast, storm);
   const water = sea(waves, shared);
   const spot = softSpot();
   const halos = halo(spot);
-  const place = new THREE.Group();
   const grounds = [];
   const surfaces = [];
   model.scene.updateMatrixWorld(true);
@@ -357,8 +485,8 @@ export async function buildHarbour(renderer, scene, simple) {
     if (!mesh.isMesh) return;
     const name = mesh.material.name.slice(2);
     const thin = Boolean(mesh.geometry.attributes.uv2);
-    if (name === 'glow') mesh.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 5.2, 2.3), fog: false });
-    else if (name === 'glass') mesh.material = new THREE.MeshStandardMaterial({ color: '#06090b', roughness: 0.08, metalness: 0, envMapIntensity: 0.9 });
+    if (name === 'glow') mesh.material = glowing();
+    else if (name === 'glass') mesh.material = new THREE.MeshStandardMaterial({ color: '#0a0f12', roughness: 0.08, metalness: 0, envMapIntensity: 0.9 });
     else {
       const ground = name === 'ground';
       const options = { light, thin, ground, shared, flash };
@@ -368,19 +496,46 @@ export async function buildHarbour(renderer, scene, simple) {
       surfaces.push(mesh);
       if (ground) grounds.push(mesh);
     }
-    mesh.frustumCulled = false;
   });
-  place.add(model.scene);
-  scene.add(dome, water, place, halos);
+  const street = model.scene;
+  /** Boats rock on the swell, each with its own rhythm. */
+  const boats = ['boat1', 'boat2'].map((name) => {
+    const parts = [name, `${name}_thin`].map((part) => street.getObjectByName(part)).filter(Boolean);
+    const centre = new THREE.Box3().setFromObject(parts[0]).getCenter(new THREE.Vector3()).setY(SEA);
+    const boat = new THREE.Group();
+    boat.position.copy(centre);
+    for (const part of parts) part.position.sub(centre);
+    boat.add(...parts);
+    street.add(boat);
+    return boat;
+  });
+  // Small ironwork and frames are left out of the reflections; lights are not.
+  street.traverse((mesh) => { if (mesh.isMesh && mesh.geometry.attributes.uv2 && mesh.material.name !== 'glowing') mesh.layers.set(2); });
+  scene.add(dome, water, street, halos);
 
   // What shiny things mirror: this very corner, seen from its middle.
   const eye = new THREE.CubeCamera(0.1, 200, new THREE.WebGLCubeRenderTarget(simple ? 128 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }));
-  eye.position.set(-0.8, 1.7, 0.4);
+  eye.position.set(-1.2, 1.7, 2);
   eye.update(renderer, scene);
   const generator = new THREE.PMREMGenerator(renderer);
   const environment = generator.fromCubemap(eye.renderTarget.texture);
   generator.dispose();
   eye.renderTarget.dispose();
   scene.environment = environment.texture;
-  return { flash, dome, water, place, halos, grounds, surfaces, shared, spot, environment, textures: [light, coast, clouds, puddles, ripples, waves, spot, ...details.flat()] };
+  const calm = boats.map((boat) => boat.position.clone());
+  /** Waves, swaying boats and, now and then, far lightning behind the clouds. */
+  const live = (seconds) => {
+    const time = (shared.time.value + seconds) % 3600;
+    shared.time.value = time;
+    boats.forEach((boat, index) => {
+      boat.position.y = calm[index].y + Math.sin(time * 1.05 + index * 2) * 0.045;
+      boat.rotation.z = Math.sin(time * 0.83 + index * 1.7) * 0.022;
+      boat.rotation.x = Math.sin(time * 0.61 + index) * 0.010;
+    });
+    const bolt = (time % 23) - 17;
+    dome.material.uniforms.flash.value = bolt > 0 && bolt < 1.2 ? Math.exp(-bolt * 4) * Math.min(1, bolt * 12) * 0.55 : 0;
+  };
+  /** The large still parts, for phones that cannot afford them in the reflections too. */
+  const fabric = surfaces.filter((mesh) => mesh.layers.mask === 1 && !grounds.includes(mesh));
+  return { fabric, live, flash, dome, water, place: street, boats, halos, grounds, surfaces, shared, spot, environment, textures: [light, coast, storm, puddles, ripples, waves, spot, ...details.flat()] };
 }

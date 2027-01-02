@@ -13,6 +13,8 @@ For now a game is a folder in `src/games/` and is built into the app. A later st
 | `orientation` | `landscape` or `portrait` |
 | `maxPlayers` | 1 for solo, 10 at most |
 | `controls` | `shooter` or `car`. The app shows that controller by itself |
+| `title` | Optional: a picture shown full screen while the game loads |
+| `ownBody` | `true` if the player can see his own body: adds the setting *Your view* (`settings.bodyView`: `full` or `gun`) |
 | `controlTest` | `true` only on the control tests: lists the game under *Control tests* |
 | `samplePlayers` | `true` only on test screens: shows ten made-up players |
 | `load` | `() => import('./game.js')`, so the game loads only when opened |
@@ -23,10 +25,11 @@ Then add it to the list in `src/games/index.js`.
 
 `game.js` exports `create(options)` and returns an object with three methods.
 
-`create({ canvas, overlay, haptics, settings, simple })`
+`create({ canvas, overlay, haptics, settings, simple, onLeave })`
 - `canvas`: draw here. `overlay`: for extra panels above the picture.
 - `haptics(kind)`: `tap`, `shot`, `hit` or `blast`.
-- `settings`: read `lookSpeed`, `invertLook` and `autoFire` every frame.
+- `onLeave()`: call it to go back to the games.
+- `settings`: read `lookSpeed`, `invertLook`, `autoFire` and `bodyView` every frame.
 - `simple`: `true` when this phone needed the simpler look last time, so build that straight away.
 
 `resize(width, height, pixelRatio)` is called at the start, when the screen changes, and when the app adjusts the 3D detail.
@@ -40,7 +43,9 @@ Then add it to the list in `src/games/index.js`.
 These are optional too, but a 3D game needs them to start at full speed (helpers are in `src/engine/quality.js`):
 - `prepare()`: draw everything once behind the loading text with `warmUp`.
 - `measure()`: how long a frame takes, with `timeFrames`. The app measures a phone once per game version and remembers what worked.
-- `simplify()` and the property `simple`: switch to simpler surfaces for slow phones.
+- `choosing`: `true` while the game shows a screen of its own before play, such as choosing a soldier. The controller then moves through that screen, and Back leaves the game.
+- `lowestScale`: how coarse the picture may get on slow phones (0.65 if left out).
+- `simplify()` and the property `simple`: switch to simpler surfaces for slow phones. `lighten()` and `lightest` are one more step down for the slowest.
 
 The app draws the controller, the top bar and the players (small photos, top left) in every game. A game does not draw them; keep the edges free of anything important. All controllers share one layout: what each button does in each kind of game is in `SCHEMES` in `src/gamepad/layout.js`.
 

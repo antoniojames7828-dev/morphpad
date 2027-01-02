@@ -31,9 +31,9 @@ def coast(W=4096,H=384):
     g.ellipse((2483,H-115,2495,H-105),fill=(255,236,190)); big=np.asarray(glow.filter(ImageFilter.GaussianBlur(7)),'f')*1.3+np.asarray(glow.filter(ImageFilter.GaussianBlur(2)),'f')*1.1+np.asarray(glow,'f')
     a=np.asarray(im,'f').copy(); haze=np.array([58,70,82],'f'); t=np.linspace(0,1,H)[:,None,None]**2*.5; a[...,:3]=a[...,:3]*(1-t)+haze*t; a[...,:3]=np.clip(a[...,:3]+big,0,255); a[...,3]=np.maximum(a[...,3],np.clip(big.max(-1),0,255)); a[...,3]=np.asarray(Image.fromarray(a[...,3].astype('uint8')).filter(ImageFilter.GaussianBlur(.8)))
     Image.fromarray(a.astype('uint8'),'RGBA').save(OUT+'coast.webp',quality=88,method=6)
-def puddles(n=512,x0=-10.5,x1=5.9,y0=-14,y1=8):
+def puddles(n=512,x0=-10,x1=6.05,y0=-14,y1=10):
     """Blender x to the right, y up. Water level: deep near the middle drain, the wall foot and the rails."""
     X=np.linspace(x0,x1,n)[None,:]; Y=np.linspace(y1,y0,n)[:,None]; a=blur(fbm(n,2,26,1.5,seed=90),1); k=a.copy()
-    for px,py,rx,ry,s in((-1.6,-.9,2.4,1.5,.30),(.9,3.2,1.9,1.3,.26),(-4.6,2.2,1.5,1.1,.22),(3.4,-4.6,1.6,1.9,.24),(-3.9,-6.0,1.6,1.1,.20),(-.9,6.2,1.6,.8,.2)): k=k+s*np.exp(-(((X-px)/rx)**2+((Y-py)/ry)**2))
-    k=k+.10*np.exp(-((X+6.85)/.35)**2)+.07*np.exp(-((X-2.95)/.16)**2)+.07*np.exp(-((X-4.1)/.16)**2); k=S(.42,.92,k); Image.fromarray((k*255).astype('uint8')).save(OUT+'t_puddles.png',optimize=True)
-coast(); puddles()
+    for px,py,rx,ry,s in((-2.0,-3.2,2.3,1.5,.30),(1.2,1.6,1.8,1.5,.26),(-4.9,1.0,1.3,1.5,.22),(2.6,-6.2,1.7,2.0,.26),(-3.9,-9.0,1.9,1.5,.28),(0,-11.6,2.4,1.1,.25),(4.9,3.6,.9,1.3,.18)): k=k+s*np.exp(-(((X-px)/rx)**2+((Y-py)/ry)**2))
+    k=k+.10*np.exp(-((X+6.85)/.35)**2)+.07*np.exp(-((X-3.3)/.14)**2)+.07*np.exp(-((X-4.4)/.14)**2); k=S(.42,.92,k); Image.fromarray((k*255).astype('uint8')).save(OUT+'t_puddles.png',optimize=True)
+puddles()

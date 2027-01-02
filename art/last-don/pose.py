@@ -41,17 +41,20 @@ class Pose:
             out.append(q)
         return out
 DOWN=22
-def stance(vs,W):
+def stance(vs,W,walkable=False):
     """Returns the pose and the matrix that places the rifle."""
     p=Pose(vs); L,F,U=Vector((1,0,0)),Vector((0,-1,0)),Vector((0,0,1))
-    hip=.055; p.move('root',Vector((0,0,-hip)))
-    p.rot('root',U,-14); p.rot('spine05',L,2); 
+    global LG
+    LG=.168 if walkable else .215
+    hip=.018 if walkable else .055; p.move('root',Vector((0,0,-hip)))
+    p.rot('root',U,-6 if walkable else -14); p.rot('spine05',L,2); 
     for n,a in(('spine04',-2),('spine03',-2),('spine02',-3),('spine01',-3)): p.rot(n,U,a)
     for n in('spine03','spine02'): p.rot(n,(1,0,0),3.5)   # lean into the gun
     for n,a in(('neck01',8),('neck02',8),('head',12)): p.rot(n,U,a)
     p.rot('neck02',(1,0,0),-3); p.rot('head',(1,0,0),1)
     # legs: left foot forward
-    for s,foot,knee,yaw in(('L',Vector((.17,-.20,.088)),Vector((.24,-1.6,.6)),12),('R',Vector((-.21,.17,.088)),Vector((-.55,-1.4,.6)),-32)):
+    feet=(('L',p.H('foot.L')+Vector((-.105,0,hip)),Vector((.16,-1.6,.6)),5),('R',p.H('foot.R')+Vector((.105,0,hip)),Vector((-.16,-1.6,.6)),-7)) if walkable else None
+    for s,foot,knee,yaw in feet or (('L',Vector((.17,-.20,.088)),Vector((.24,-1.6,.6)),12),('R',Vector((-.21,.17,.088)),Vector((-.55,-1.4,.6)),-32)):
         f0=(p.T('foot.'+s)-p.H('foot.'+s)).normalized()
         p.limb('upperleg01.'+s,'lowerleg01.'+s,'foot.'+s,foot,knee)
         want=Quaternion(U,math.radians(yaw))@Vector((0,-.072,-.036)); p.turn('foot.'+s,(p.T('foot.'+s)-p.H('foot.'+s)).rotation_difference(want))
@@ -81,13 +84,14 @@ def stance(vs,W):
             p.turn(n,Quaternion(axis.normalized(),math.radians(a)))
     hand('R',g(-.010,-.086,-.030),sh+Vector((-.30,.02,-.45)),Vector((.10,-1,-.42)),Vector((1,.05,-.1)))
     curl('R',2,(14,30,22)); curl('R',3,(58,62,36)); curl('R',4,(60,64,38)); curl('R',5,(62,62,38))
-    hand('L',g(.046,.215,-.046),p.H('upperarm01.L')+Vector((.22,-.1,-.5)),Vector((-.34,-1,.16)),Vector((-.62,.05,1)))
+    hand('L',g(.046,.168 if walkable else .215,-.046),p.H('upperarm01.L')+Vector((.22,-.1,-.5)),Vector((-.34,-1,.16)),Vector((-.62,.05,1)))
     for f,a in((2,(34,42,26)),(3,(38,46,28)),(4,(40,48,30)),(5,(42,48,30))): curl('L',f,a)
     return p,gun,g
+LG=.215
 def thumbs(p,g):
     def aim(n,to): p.turn(n,(p.T(n)-p.H(n)).rotation_difference(to-p.H(n)))
     aim('finger1-1.R',g(.012,-.055,-.010)); aim('finger1-2.R',g(.026,-.03,-.022)); aim('finger1-3.R',g(.027,-.0,-.034))
-    aim('finger1-1.L',g(.046,.235,.0)); aim('finger1-2.L',g(.037,.27,.03)); aim('finger1-3.L',g(.03,.30,.045))
+    aim('finger1-1.L',g(.046,LG+.02,.0)); aim('finger1-2.L',g(.037,LG+.055,.03)); aim('finger1-3.L',g(.03,LG+.085,.045))
 def lower(p,gun,deg):
     """Swings both arms and the rifle down together, so the hands stay on it."""
     piv=(p.H('upperarm01.R')+p.H('upperarm01.L'))/2; q=Quaternion(Vector((1,0,0)),math.radians(deg)); names=p.below('upperarm01.R')+p.below('upperarm01.L')

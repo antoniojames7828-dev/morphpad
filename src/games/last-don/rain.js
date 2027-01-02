@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { lamps } from './harbour.js';
+import { nearLamps } from './harbour.js';
 
 const BOX = new THREE.Vector3(22, 11, 22);
 
@@ -11,8 +11,8 @@ export class Rain {
       time: shared.time,
       centre: { value: new THREE.Vector3() },
       box: { value: BOX },
-      lamps: { value: lamps.map(({ place }) => place) },
-      power: { value: lamps.map(({ post }) => (post ? 1 : 0.5)) },
+      lamps: { value: nearLamps.map(({ place }) => place) },
+      power: { value: nearLamps.map(({ power }) => power) },
       tall: { value: 1 },
     };
     this.group = new THREE.Group();
@@ -50,7 +50,7 @@ export class Rain {
         vec3 light = vec3(0.055, 0.075, 0.095);
         for (int i = 0; i < 4; i++) { vec3 l = lamps[i] - p; float d = dot(l, l); light += vec3(1.0, 0.58, 0.28) * power[i] * 1.5 / (1.2 + d) * smoothstep(-0.6, 0.5, l.y); }
         // Under the eaves and behind walls it stays dry.
-        float dry = step(-6.45, p.x) * step(-6.9, p.z) * step(-0.02, p.y);
+        float dry = step(-6.5, p.x) * step(-6.9, p.z) * step(p.x > 6.9 ? -0.85 : -0.02, p.y);
         shade = vec4(light, smoothstep(0.7, 2.2, far) * (1.0 - smoothstep(8.0, 11.0, far)) * dry * 0.85); at = position.xy;
         vec3 world = p + along * position.y * length_ + side * position.x * (0.0042 + far * 0.0013);
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
@@ -71,7 +71,7 @@ export class Rain {
         vec3 side = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
         vec3 light = vec3(0.07, 0.09, 0.11); vec3 w = vec3(p.x, 0.02, p.y);
         for (int i = 0; i < 4; i++) { vec3 l = lamps[i] - w; light += vec3(1.0, 0.58, 0.28) * power[i] * 2.2 / (1.5 + dot(l, l)); }
-        float inside = step(-6.4, p.x) * step(p.x, 6.9) * step(-6.8, p.y);
+        float inside = step(-6.9, p.x) * step(p.x, 6.9) * step(-6.8, p.y);
         shade = vec4(light, (1.0 - age) * inside); at = vec2(position.x * 2.0, position.y);
         vec3 world = w + side * position.x * size * (0.6 + age * 1.5) + vec3(0.0, position.y * size * (0.5 + 1.2 * age * (1.0 - age) * 2.0), 0.0);
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);

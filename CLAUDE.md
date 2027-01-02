@@ -64,7 +64,7 @@ Games live **in the cloud and run on the phone**. I upload a game to my server a
 Each game says which controller it needs (`controls` in its manifest) and the app switches by itself. An app that does not know a controller asks the player to update.
 
 ### The MorphPad controller (every game, and later the TV and laptop controller)
-One layout, as on the right phone in `docs/mockup.jpg`, see-through, with a small word on each button saying what it does: LB, RB, left stick with a cyan ring, d-pad, coloured A B X Y and right stick. Buttons must be easy to reach and work with several fingers at once. The layout and the words are in `src/gamepad/layout.js`.
+One layout, as on the right phone in `docs/mockup.jpg`, see-through, with a small word on each button saying what it does: LB, RB, left stick with a cyan ring, d-pad, coloured A B X Y and right stick. Buttons must be easy to reach and work with several fingers at once. The left stick never covers LB, even pushed all the way up. The layout and the words are in `src/gamepad/layout.js`.
 
 | | Shooter | Car |
 | --- | --- | --- |
@@ -108,7 +108,7 @@ Later: Horde Survival Co-Op, Crowd Chaos Party. Controller test and Car test are
 My original tactical shooter for 1 to 10 players.
 - **Place:** a gritty, realistic, rainy Mediterranean harbour.
 - **Start:** an 8-second boat or helicopter intro that can be skipped, with radio subtitles.
-- **View:** a switch between full body (your own legs, vest and shadow) and weapon and hands. Also saved in Profile.
+- **View:** a switch between Full body (your own legs, vest and shadow) and Gun only, in the pause menu and in Profile.
 - **Moving:** tactical sprint, crouch-slide, climb and vault.
 - **Shooting:** aim down sights, recoil, and dragging the Fire button to aim while firing.
 - **World:** cover that breaks; power boxes that black out the lights, and then flashlights.
@@ -118,10 +118,15 @@ My original tactical shooter for 1 to 10 players.
 
 How it is built (keep to this, so it stays fast):
 - Models, textures and light are made by the Blender scripts in `art/last-don/`. The lamps and the sky light are baked into one picture, so the phone does not work them out.
-- Two kinds of surfaces: full ones, and quick ones for slower phones (`quickSurface`, `quickFigure`). Every new thing needs both, and the quick one must look good: it is what my phone uses.
+- Two kinds of surfaces for the place: full ones, and quick ones for slower phones (`quickSurface`). Every new thing needs both, and the quick one must look good: it is what my phone uses. People use one kind everywhere (`figureMaterial`).
+- A soldier is one body on shared bones (`Operator.js`): a detailed one near by, a lighter one far away, in reflections and for the shadow (`shadow.js`). Movement comes from free recordings.
 - Walking and bullets use the plain boxes in `src/games/last-don/map.js`.
 
-**First look: written**, waiting for my OK: one harbour corner with one soldier, one rifle, rain and lighting. Nothing more of Last Don until I approve the look.
+**First look, second version: written**, waiting for my OK. Nothing more of Last Don until I approve the look. Follow `docs/screens/last-don-title.jpg` (the harbour; also the loading screen, without the logos of other companies) and `docs/screens/last-don-operators.jpg` (the soldiers). Never copy from them: PlayStation buttons, brand logos, coins, the red cross or the skull mask.
+- **Harbour:** old town with a clock tower and arches, wet cobbles with depth, string lights, moored boats, jeeps, storm clouds, waves and reflections.
+- **Soldiers:** ten to choose from: Apex, Ghost, Doc, Anvil, Shadow, Fuse, Phantom, Vortex, Riptide and Beacon (`operators.js`). Apex is the only one built; the others say "Coming soon". Every soldier has a clear, well-lit face, moves naturally, reacts to a hit, falls and comes back.
+- **Full body:** looking down shows your vest, legs and boots moving, and your body throws a shadow. The setting `Your view` switches between Full body and Gun only. Other players see the whole soldier (this needs the server step).
+- **Speed:** a steady 45 FPS or more on my phone, never below 30. The game shows the FPS and the lowest of the last ten seconds.
 
 ## Later phase: TV mode
 The phone pairs with a TV or laptop by 4-digit code or QR code and acts as the controller (`/tv`, `/controller`), with tilt steering and haptics. A gamepad works too, on the phone or straight on the laptop.
@@ -145,7 +150,7 @@ Follow these two pictures. They replace any earlier TV design. They say "CloudPl
 - Voice will go through a relay (Cloudflare Realtime), not phone to phone.
 - Bundle Three.js and Capacitor plugins inside the app.
 - Games start at full speed: everything is prepared while loading, and the quality a phone can hold is measured once and remembered.
-- 60 FPS target: dynamic resolution (0.65x to 1.0x below 55 FPS), `InstancedMesh`, object pooling, on-demand game loading.
+- 60 FPS target: dynamic resolution (0.65x to 1.0x below 55 FPS; Last Don may go to 0.5x), `InstancedMesh`, object pooling, on-demand game loading.
 
 ## Google Play
 - Signed release `.aab` (plus a debug `.apk` for testing) built by GitHub Actions; the signing key is permanent and lives only in the GitHub secret `MORPHPAD_SIGNING_KEY`; raise `versionCode` each release.
@@ -170,7 +175,7 @@ Already built: the app shell, one controller for every game, the Home feed, Inbo
 8. A permanent, private signing key. The build is ready for it; I still have to save the key in GitHub (see `README.md`).
 
 ### Now: the first look of Last Don
-**Written**, waiting for my OK (see **Last Don**).
+**Second version written**, waiting for my OK (see **Last Don**).
 
 ### Then, in this order
 1. Server online: Google sign-in, profiles (gamer tag, avatar, followers, following, privacy setting), follows, likes, chat, Inbox, report and block. Remove all sample data.

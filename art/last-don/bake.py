@@ -24,7 +24,9 @@ def surface(m,kind):
         return x.outputs[0]
     sc=lambda k:tuple(min(1,c*k) for c in base[:3])+(1,)
     col=mixc(ramp(noise(7),.3,.7),sc(.72),sc(1.22)); col=mixc(math_('MULTIPLY',ramp(noise(38),.45,.75),.35),col,sc(1.5))
-    if m.name in('uniform','trouser'):   # MorphPad's own harbour camouflage
+    if m.name in('uniform','trouser') and base[0]>.15:   # the allied squad's own field pattern
+        col=mixc(ramp(noise(4.6,3,.55,1.3),.50,.52),col,(.088,.096,.048,1)); col=mixc(ramp(noise(7.5,3,.5,1.7),.585,.60),col,(.072,.043,.022,1)); col=mixc(ramp(noise(13,2,.5,2.2),.64,.652),col,(.27,.235,.16,1)); col=mixc(ramp(noise(21,2,.5,1.5),.69,.70),col,(.026,.022,.014,1))
+    elif m.name in('uniform','trouser'):   # MorphPad's own harbour camouflage
         col=mixc(ramp(noise(5.5,3,.55,1.2),.53,.545),col,(.040,.047,.050,1)); col=mixc(ramp(noise(8.5,3,.5,1.6),.60,.612),col,(.128,.122,.098,1)); col=mixc(ramp(noise(16,2,.5,2),.66,.67),col,(.020,.023,.024,1))
     rough=math_('ADD',r0-.06,math_('MULTIPLY',noise(22),.14)); bump=None; strength=.12
     geo=N.new('ShaderNodeNewGeometry').outputs['Pointiness']
@@ -47,7 +49,7 @@ def surface(m,kind):
     L.new(col,b.inputs['Base Color']); L.new(rough,b.inputs['Roughness'])
     if bump:
         bp=N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=strength*3; bp.inputs['Distance'].default_value=.0006; L.new(bump,bp.inputs['Height']); L.new(bp.outputs[0],b.inputs['Normal'])
-KIND=dict(uniform='cloth',trouser='cloth',vest='cloth',web='web',pouch='cloth',glove='leather',knit='knit',skin='skin',boot='leather',sole='hard',helmet='hard',metal='metal',lens='plain',plastic='hard',g_steel='metal',g_body='metal',g_poly='hard',g_tan='hard',g_rubber='plain',g_dark='plain',g_brass='metal')
+KIND=dict(uniform='cloth',trouser='cloth',vest='cloth',web='web',pouch='cloth',glove='leather',shirt='cloth',shell='plain',brass='metal',knit='knit',skin='skin',boot='leather',sole='hard',helmet='hard',metal='metal',lens='plain',plastic='hard',g_steel='metal',g_body='metal',g_poly='hard',g_tan='hard',g_rubber='plain',g_dark='plain',g_brass='metal')
 def dress_materials():
     for m in bpy.data.materials:
         if m.name in KIND and not m.get('done'): surface(m,KIND[m.name]); m['done']=1

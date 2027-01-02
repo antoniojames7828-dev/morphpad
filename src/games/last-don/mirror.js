@@ -5,6 +5,8 @@ export class Mirror {
   constructor() {
     this.target = new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     this.camera = new THREE.PerspectiveCamera();
+    // Whole soldiers, but in their lighter bodies.
+    this.camera.layers.enable(1);
     this.plane = new THREE.Plane();
     this.clip = new THREE.Vector4();
   }

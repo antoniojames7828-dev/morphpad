@@ -15,6 +15,10 @@ export const el = (className, html = '') => {
 
 const LETTERS = { lb: 'LB', rb: 'RB', a: 'A', b: 'B', x: 'X', y: 'Y' };
 
+/** How far the left stick's knob travels, and how far that reaches from its centre, as parts of the ring's width. */
+const STICK_TRAVEL = 0.34;
+const STICK_REACH = STICK_TRAVEL + 0.26 + 0.05;
+
 const STILL = { move: { x: 0, y: 0, sprint: false }, steer: 0, turn: { x: 0, y: 0 }, look: { x: 0, y: 0 }, amount: {} };
 
 /**
@@ -130,10 +134,17 @@ export class TouchPad {
       const zone = this.element.getBoundingClientRect();
       const { style } = this.sticks.stick.element;
       style.left = `${event.clientX - zone.left}px`;
-      style.top = `${event.clientY - zone.top}px`;
+      // However high the thumb lands, the ring and its knob stay clear of LB.
+      style.top = `${Math.max(this.stickTop(zone), event.clientY - zone.top)}px`;
     } else if (control !== 'turn' && control !== 'look') {
       this.haptics(control === 'fire' ? 'shot' : 'tap');
     }
+  }
+
+  /** The highest place for the left stick's centre: even pushed all the way up it stays under LB. */
+  stickTop(zone) {
+    const above = this.buttonElements.get('lb') ?? this.element.querySelector('.gp-key-lb');
+    return above.getBoundingClientRect().bottom - zone.top + this.sticks.stick.element.offsetHeight * STICK_REACH;
   }
 
   paintTouches() {
@@ -171,7 +182,7 @@ export class TouchPad {
 
   resize() {
     this.minimap.resize();
-    for (const { name, element } of Object.values(this.sticks)) this.router.radius[name] = element.offsetWidth * 0.34 || this.router.radius[name];
+    for (const { name, element } of Object.values(this.sticks)) this.router.radius[name] = element.offsetWidth * STICK_TRAVEL || this.router.radius[name];
     this.router.places.clear();
     for (const [id, node] of this.buttonElements) {
       const box = node.getBoundingClientRect();

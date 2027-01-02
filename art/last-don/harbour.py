@@ -5,7 +5,7 @@ import random, math
 random.seed(11)
 ROOM=dict(x0=-11,x1=7.0,y0=-13,y1=12)
 def mats():
-    return dict(plaster=mat('plaster',(.47,.30,.19),.88),plaster2=mat('plaster2',(.50,.43,.32),.9),stone=mat('stone',(.24,.23,.21),.85),ground=mat('ground',(.13,.13,.125),.8),quay=mat('quay',(.28,.27,.25),.82),wood=mat('wood',(.20,.14,.09),.8),shutter=mat('shutter',(.07,.15,.14),.65),door=mat('door',(.10,.14,.15),.6,.3),roof=mat('roof',(.33,.13,.07),.85),red=mat('red',(.20,.050,.034),.55,.15),blue=mat('blue',(.045,.12,.19),.55,.15),steel=mat('steel',(.12,.12,.12),.5,.7),rust=mat('rust',(.15,.07,.035),.8,.3),rope=mat('rope',(.33,.25,.15),.95),net=mat('net',(.045,.066,.054),.95),hull=mat('hull',(.10,.22,.28),.5),white=mat('white',(.55,.54,.50),.55),rubber=mat('rubber',(.016,.016,.017),.9),yellow=mat('yellow',(.36,.22,.035),.6),glassd=mat('glassd',(.02,.03,.035),.1),glow=mat('glow',(1,.62,.28),.5),cover=mat('cover',(.055,.075,.085),.7),far=mat('far',(.10,.11,.12),.95))
+    return dict(plaster=mat('plaster',(.47,.30,.19),.88),plaster2=mat('plaster2',(.50,.43,.32),.9),stone=mat('stone',(.24,.23,.21),.85),ground=mat('ground',(.13,.13,.125),.8),quay=mat('quay',(.28,.27,.25),.82),wood=mat('wood',(.165,.128,.092),.8),shutter=mat('shutter',(.07,.15,.14),.65),door=mat('door',(.10,.14,.15),.6,.3),roof=mat('roof',(.33,.13,.07),.85),red=mat('red',(.20,.050,.034),.55,.15),blue=mat('blue',(.045,.12,.19),.55,.15),steel=mat('steel',(.12,.12,.12),.5,.7),rust=mat('rust',(.15,.07,.035),.8,.3),rope=mat('rope',(.33,.25,.15),.95),net=mat('net',(.045,.066,.054),.95),hull=mat('hull',(.10,.22,.28),.5),white=mat('white',(.55,.54,.50),.55),rubber=mat('rubber',(.016,.016,.017),.9),yellow=mat('yellow',(.36,.22,.035),.6),glassd=mat('glassd',(.02,.03,.035),.1),glow=mat('glow',(1,.62,.28),.5),cover=mat('cover',(.055,.075,.085),.7),far=mat('far',(.10,.11,.12),.95))
 def grid(name,x0,x1,y0,y1,n,m,mt,z=lambda x,y:0):
     bm=bmesh.new(); v=[[bm.verts.new((x0+(x1-x0)*i/n,y0+(y1-y0)*j/m,z(x0+(x1-x0)*i/n,y0+(y1-y0)*j/m))) for i in range(n+1)] for j in range(m+1)]
     for j in range(m):
@@ -45,7 +45,7 @@ def crate(o,c,s,yaw,M):
     for i in range(n): p.append(box('lid',(0,-d/2+(i+.5)*d/n,h/2),(w+.01,d/n-.010,.024),M['wood'],.003,1))
     c0=join(p,'crate'); c0.data.transform(Matrix.Translation((c[0],c[1],c[2]+h/2+.012))@Matrix.Rotation(math.radians(yaw),4,'Z')); o.append(c0)
 def barrel(o,x,y,m,M,lean=0):
-    p=[cyl('b',(0,0,.01),(0,0,.88),.285,m,28,bevel=.012,seg=2)]; p+=[cyl('r',(0,0,z-.014),(0,0,z+.014),.299,m,28,bevel=.009,seg=2) for z in(.02,.30,.58,.87)]; p.append(cyl('cap',(.13,.05,.88),(.13,.05,.905),.035,M['steel'],12,bevel=.004))
+    p=[cyl('b',(0,0,.01),(0,0,.88),.285,m,20,bevel=.012,seg=2)]; p+=[cyl('r',(0,0,z-.014),(0,0,z+.014),.299,m,20,bevel=.009,seg=1) for z in(.02,.30,.58,.87)]; p.append(cyl('cap',(.13,.05,.88),(.13,.05,.905),.035,M['steel'],12,bevel=.004))
     c=join(p,'barrel'); c.data.transform(Matrix.Translation((x,y,0))@Matrix.Rotation(random.random()*6,4,'Z')); o.append(c)
 def bollard(o,x,y,M):
     bm=bmesh.new(); prof=[(.24,0),(.24,.05),(.17,.09),(.145,.2),(.145,.34),(.17,.40),(.24,.43),(.25,.47),(.22,.52),(.10,.55),(0,.555)]; n=26; rr=[]
@@ -55,7 +55,7 @@ def bollard(o,x,y,M):
             j=(i+1)%n; bm.faces.new((a[i],a[j],b[j],b[i]) if len(b)>1 else (a[i],a[j],b[0]))
     c=link('bollard',bm,M['rust']); c.data.transform(Matrix.Translation((x,y,0))); o.append(c)
     for k in range(3):   # mooring rope wrapped round it
-        o.append(tube('wrap',[(x+.172*math.cos(t*.785),y+.172*math.sin(t*.785),.17+k*.046+t*.003) for t in range(8)],.021,M['rope'],8,True))
+        o.append(tube('wrap',[(x+.172*math.cos(t*.785),y+.172*math.sin(t*.785),.17+k*.046+t*.003) for t in range(8)],.021,M['rope'],4,True))
 def lamp_post(o,x,y,M,dx=-1,h=4.6):
     o.append(cyl('post',(x,y,0),(x,y,h),.055,M['steel'],12,r2=.042)); o.append(cyl('foot',(x,y,0),(x,y,.55),.10,M['steel'],12,r2=.085,bevel=.01)); o.append(tube('arm',[(x,y,h-.05),(x+dx*.25,y,h+.28),(x+dx*.9,y,h+.30),(x+dx*1.15,y,h+.16)],.028,M['steel'],8)); o.append(cyl('shade',(x+dx*1.15,y,h+.20),(x+dx*1.15,y,h+.02),.07,M['steel'],20,r2=.25,caps=False)); o.append(cyl('bulb',(x+dx*1.15,y,h+.06),(x+dx*1.15,y,h-.02),.075,M['glow'],14,r2=.06,bevel=.02,seg=2)); return (x+dx*1.15,y,h-.03)
 def wall_lamp(o,x,y,z,n,M):

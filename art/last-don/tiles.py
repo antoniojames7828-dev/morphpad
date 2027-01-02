@@ -28,13 +28,13 @@ def stone(n=1024):
     h=.5+.16*(mid-.5)+.10*(fine-.5)+.1*(layer-.5)-.10*pits; b=.5*(.70+.34*mid+.16*(fine-.5)*2+.14*(layer-.5)*2)*(1-.42*pits); save('stone',np.stack([b,.74+.16*fine,moss*.8],-1),normal(h,17))
 def paving(n=1024):
     """Worn stone setts, three metres to a tile."""
-    rows=10; d=np.full((n,n),9.); tone=np.zeros((n,n)); tilt=np.zeros((n,n)); y,x=np.mgrid[0:n,0:n]/n; r=np.random.default_rng(21); wob=(fbm(n,3,24,1.2,seed=22)-.5)*.022; xx=(x+wob)%1; yy=(y+(fbm(n,3,24,1.2,seed=23)-.5)*.018)%1
+    rows=15; d=np.full((n,n),9.); tone=np.zeros((n,n)); tilt=np.zeros((n,n)); y,x=np.mgrid[0:n,0:n]/n; r=np.random.default_rng(21); wob=(fbm(n,3,24,1.2,seed=22)-.5)*.008; xx=(x+wob)%1; yy=(y+(fbm(n,3,24,1.2,seed=23)-.5)*.006)%1
     for i in range(rows):
-        cols=r.integers(5,8); e=np.cumsum(r.uniform(.7,1.3,cols)); e=np.concatenate([[0],e/e[-1]]); o=r.random(); u=(xx+o)%1; v=yy*rows-i; inr=(v>=0)&(v<1)
+        cols=r.integers(8,12); e=np.cumsum(r.uniform(.7,1.3,cols)); e=np.concatenate([[0],e/e[-1]]); o=r.random(); u=(xx+o)%1; v=yy*rows-i; inr=(v>=0)&(v<1)
         for k in range(cols):
-            m=inr&(u>=e[k])&(u<e[k+1]); dd=np.minimum(np.minimum(u-e[k],e[k+1]-u),np.minimum(v,1-v)/rows); d=np.where(m,dd,d); tone=np.where(m,r.uniform(0,1),tone); tilt=np.where(m,(u-e[k])*r.uniform(-1,1)+(v/rows)*r.uniform(-1,1),tilt)
-    fine=fbm(n,30,400,.8,seed=24); mid=fbm(n,5,50,1.1,seed=25); big=fbm(n,1,5,1.1,seed=26); k=S(.0008,.0125,d+.004*(mid-.5)); chips=S(.66,.74,mid)*.3
-    h=.30+k*.42+.45*tilt+.10*(mid-.5)+.045*(fine-.5)-chips*.08; b=.5*(.55+.50*tone*.6+.26*mid+.12*(fine-.5)*2)*(.42+.58*k)*(.84+.3*big); save('paving',np.stack([b,.66+.2*fine*.8+.12*(1-k),1-k],-1),normal(h,15),90)
+            m=inr&(u>=e[k])&(u<e[k+1]); ax,ay=np.minimum(u-e[k],e[k+1]-u),np.minimum(v,1-v)/rows; rr=.015; dd=np.where((ax<rr)&(ay<rr),rr-np.hypot(rr-ax,rr-ay),np.minimum(ax,ay)); d=np.where(m,dd,d); tone=np.where(m,r.uniform(0,1),tone); tilt=np.where(m,(u-e[k])*r.uniform(-1,1)+(v/rows)*r.uniform(-1,1),tilt)
+    fine=fbm(n,30,400,.8,seed=24); mid=fbm(n,5,50,1.1,seed=25); big=fbm(n,1,5,1.1,seed=26); k=S(.0002,.0062,d+.003*(mid-.5)); dome=np.sqrt(np.clip(d/.021,0,1)); chips=S(.66,.74,mid)*.3
+    h=.16+k*.26+.34*dome+.55*tilt+.10*(mid-.5)+.045*(fine-.5)-chips*.08; b=.5*(.55+.50*tone*.6+.26*mid+.12*(fine-.5)*2)*(.42+.58*k)*(.84+.3*big); save('paving',np.stack([b,.66+.2*fine*.8+.12*(1-k),1-k],-1),(lambda q:np.concatenate([q[...,:2],np.clip(h,0,1)[...,None]],-1))(normal(blur(h,.6),17)),90)
     Image.fromarray((np.clip(h,0,1)*255).astype('uint8')).save(OUT+'t_paving_h.png'); return h
 def wood(n=512):
     g=fbm(n,2,200,1.0,ax=10,ay=1,seed=31); g2=fbm(n,2,40,1.1,ax=16,seed=32); big=fbm(n,1,6,1,seed=33); knots=cracks(n,1,.0,34)*0; split=S(.70,.76,fbm(n,6,90,.9,ax=22,seed=35)); h=.5+.22*(g-.5)+.12*(g2-.5)-.20*split
@@ -58,4 +58,3 @@ if __name__=='__main__':
     plaster();stone();paving();wood();metal();soft();ripples();water()
     A=[np.asarray(Image.open(f'{OUT}t_{k}.webp').convert('RGB').resize((400,400))) for k in('plaster','stone','paving','wood','metal')]; B=[np.asarray(Image.open(f'{OUT}t_{k}_n.webp').convert('RGB').resize((400,400))) for k in('plaster','stone','paving','wood','metal')]
     Image.fromarray(np.vstack([np.hstack(A),np.hstack(B)])).save(OUT+'tiles.jpg')
-    clouds=fbm(512,1,90,1.75,seed=101); clouds=(clouds-clouds.min())/(clouds.max()-clouds.min()); Image.fromarray((clouds*255).astype('uint8')).save(OUT+'clouds.webp',quality=86,method=6)

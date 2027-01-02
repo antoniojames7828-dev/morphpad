@@ -148,3 +148,13 @@ button { cursor: pointer; }
 .pad-jobs dd { margin: 0; }
 .pause-pad { border-top: 1px solid var(--line); }
 .test-note { margin: -4px 0 14px; }
+
+/* ---- A game's own title picture while it loads */
+.game-title { align-items: flex-end; justify-content: flex-start; gap: 6px; padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)); color: #dbe3ea; background: #070b10; }
+.game-title p { position: relative; margin: 0; font-size: 14px; text-shadow: 0 1px 4px #000; }
+.game-title-picture { position: absolute; inset: 0; background: var(--title) center bottom / cover; }
+.game-title-line { position: relative; width: 120px; height: 3px; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / .2); }
+.game-title-line::after { content: ""; position: absolute; inset: 0 60% 0 0; border-radius: 2px; background: #e0b06a; animation: title-line 1.4s ease-in-out infinite alternate; }
+@keyframes title-line { to { transform: translateX(150%); } }
+@media (orientation: portrait) { .game-title-picture { background-size: contain; background-position: center; background-repeat: no-repeat; } }
+@media (prefers-reduced-motion: reduce) { .game-title-line::after { animation: none; } }

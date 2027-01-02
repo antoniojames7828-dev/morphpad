@@ -26,6 +26,7 @@ export class GameRunner {
     this.element.innerHTML = `<canvas></canvas>
       <div class="game-message" role="status">Loading ${this.manifest.name}</div>`;
     this.message = this.element.querySelector('.game-message');
+    if (this.manifest.title) this.showTitle(this.manifest.title);
     parent.append(this.element);
     const Controller = controllerFor(this.manifest.controls);
     if (!Controller) {
@@ -48,9 +49,10 @@ export class GameRunner {
         haptics: vibrate,
         settings,
         simple: saved?.simple ?? false,
+        onLeave: () => this.close(),
       });
       if (!this.closed) {
-        this.resolution = new DynamicResolution({ scale: saved?.scale });
+        this.resolution = new DynamicResolution({ min: this.game.lowestScale, scale: saved?.scale });
         this.resize();
         await this.prepare(saved);
       }
@@ -86,6 +88,7 @@ export class GameRunner {
    */
   async prepare(saved) {
     const { game, resolution } = this;
+    if (saved?.lightest) game.lighten?.();
     await game.prepare?.();
     if (saved || !game.measure || this.closed) return;
     let quality = pickQuality(game.measure());
@@ -93,19 +96,28 @@ export class GameRunner {
       game.simplify();
       await game.prepare?.();
       if (this.closed) return;
-      quality = pickQuality(game.measure());
+      quality = pickQuality(game.measure(), game.lowestScale);
+      if (quality.simple) game.lighten?.();
     }
     resolution.scale = quality.scale;
     this.resize();
   }
 
+  /** The game's own title picture while it loads. */
+  showTitle(picture) {
+    this.message.classList.add('game-title');
+    this.message.style.setProperty('--title', `url("${picture}")`);
+    this.message.innerHTML = '<div class="game-title-picture"></div><p>Loading</p><div class="game-title-line"></div>';
+  }
+
   /** After a few seconds of play, keeps what worked for next time. */
   rememberSpeed() {
-    if (this.clock > 8) rememberQuality(this.manifest, { scale: this.resolution.scale, simple: this.game.simple === true });
+    if (this.clock > 8) rememberQuality(this.manifest, { scale: this.resolution.scale, simple: this.game.simple === true, lightest: this.game.lightest === true });
   }
 
   fail(text = 'The 3D picture could not start. Update "Android System WebView" in the Play Store, then try again.') {
     this.message.className = 'game-message';
+    this.message.replaceChildren();
     this.message.textContent = text;
     const back = document.createElement('button');
     back.className = 'button';
@@ -122,7 +134,7 @@ export class GameRunner {
     this.menu.innerHTML = `<div class="pause-card"><h2>Paused</h2><div class="pause-settings"></div><div class="pause-pad"></div>
       <div class="pause-actions"><button class="button" data-do="resume">Resume</button>
       <button class="button button-quiet" data-do="exit">Leave game</button></div></div>`;
-    this.menu.querySelector('.pause-settings').append(settingsForm(this.manifest.controls));
+    this.menu.querySelector('.pause-settings').append(settingsForm(this.manifest.controls, this.manifest.ownBody));
     this.menu.querySelector('[data-do=resume]').addEventListener('click', () => this.resume());
     this.menu.querySelector('[data-do=exit]').addEventListener('click', () => this.close());
     this.padHelp = padHelp(this.menu.querySelector('.pause-pad'), this.manifest.controls);
@@ -169,7 +181,7 @@ export class GameRunner {
   }
 
   pause() {
-    if (this.paused || !this.menu || this.closed) return;
+    if (this.paused || !this.menu || this.closed || this.game.choosing) return;
     this.paused = true;
     this.stopLoop();
     this.game.pause?.();
@@ -189,12 +201,12 @@ export class GameRunner {
 
   /** Whether a gamepad's buttons go to the game, and not to a menu. */
   get playing() {
-    return Boolean(this.menu) && !this.paused && !this.closed && !this.pad.bar.open;
+    return Boolean(this.menu) && !this.paused && !this.closed && !this.pad.bar.open && !this.game.choosing;
   }
 
   /** The gamepad's Start pauses or resumes; View opens a request to join. */
   system(key) {
-    if (!this.menu) return;
+    if (!this.menu || this.game.choosing) return;
     if (key === 'start') {
       if (this.paused) this.resume();
       else this.pause();
@@ -205,6 +217,7 @@ export class GameRunner {
   back() {
     if (!this.menu) this.close();
     else if (this.paused) this.resume();
+    else if (this.game.choosing) this.close();
     else if (!this.pad.bar.close()) this.pause();
   }
 

@@ -22,8 +22,8 @@
 .gp-zone-stick { left: 0; bottom: 0; width: 40%; height: 66%; }
 
 /* ---- sticks: the left one has the cyan ring */
-.gp-stick { --dial: 31; position: absolute; width: calc(var(--dial) * var(--u)); height: calc(var(--dial) * var(--u)); margin: calc(var(--dial) * var(--u) / -2) 0 0 calc(var(--dial) * var(--u) / -2); pointer-events: none; }
-.gp-stick-left { left: calc(var(--safe-left) + var(--u) * 19); top: calc(100% - var(--u) * 51); }
+.gp-stick { --dial: 27; position: absolute; width: calc(var(--dial) * var(--u)); height: calc(var(--dial) * var(--u)); margin: calc(var(--dial) * var(--u) / -2) 0 0 calc(var(--dial) * var(--u) / -2); pointer-events: none; }
+.gp-stick-left { left: calc(var(--safe-left) + var(--u) * 19); top: calc(100% - var(--u) * 47); }
 .gp-stick-right { --dial: 26; left: calc(100% - var(--safe-right) - var(--u) * 42); top: calc(100% - var(--u) * 17); border-radius: 50%; pointer-events: auto; }
 .gp-stick-ring {
   position: absolute;

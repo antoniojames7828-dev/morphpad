@@ -2,7 +2,7 @@
 
 An Android gaming app that feels like a live-video feed. People watch others play, join them in co-op, and play alone. The full plan is in [CLAUDE.md](CLAUDE.md).
 
-**Now:** the first look of Last Don, the main game: one corner of the harbour, in the Games tab. Home is a feed of full-screen rooms to swipe and Inbox holds notifications and private chats. All people, rooms and chats are samples labelled "Preview": nothing is sent yet, and follows and chats stay on the phone.
+**Now:** the first look of Last Don, the main game: the harbour street in the rain with Apex, the first of ten soldiers, in the Games tab. Home is a feed of full-screen rooms to swipe and Inbox holds notifications and private chats. All people, rooms and chats are samples labelled "Preview": nothing is sent yet, and follows and chats stay on the phone.
 
 ## Get the app on a phone
 

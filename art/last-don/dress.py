@@ -6,9 +6,9 @@ from mathutils.bvhtree import BVHTree
 from mathutils import noise
 import random
 random.seed(4)
-def posed(): 
+def posed(walkable=False): 
     vs,faces,uvs,fuv=load(); W=vertex_weights(len(vs)); rest=[conv(v) for v in vs]
-    p,gm,g=stance(vs,W); thumbs(p,g); gm=lower(p,gm,DOWN); 
+    p,gm,g=stance(vs,W,walkable); thumbs(p,g); gm=lower(p,gm,DOWN); 
     p.rot('neck02',(1,0,0),2)
     pv=p.skin(vs,W); inv=[[q.x*10,q.z*10,-q.y*10] for q in pv]
     return inv,faces,uvs,fuv,W,rest,p,gm
@@ -140,7 +140,7 @@ def rest_eye(rest,faces):
     ids={i for g,f in faces if g=='helper-l-eye' for i in f}; c=Vector((0,0,0))
     for i in ids: c+=rest[i]
     return c/len(ids)
-def gear(O,p,C,ja,tr,rest,eye,H):
+def gear(O,p,C,ja,tr,rest,eye,H,apex=False):
     A=O.append; dg=bpy.context.evaluated_depsgraph_get(); dg.update(); bj=BVHTree.FromObject(ja,dg); bt=BVHTree.FromObject(tr,dg)
     # torso axes: x to his left, f forward, u up
     u=(p.H('spine01')-p.H('spine04')).normalized(); x=p.H('upperarm01.L')-p.H('upperarm01.R'); x=(x-u*x.dot(u)).normalized(); f=u.cross(x)*-1
@@ -168,7 +168,12 @@ def gear(O,p,C,ja,tr,rest,eye,H):
     for a in(-.088,0,.088):   # magazines
         h=bf.ray_cast(*front(a,-.125),.6)
         if h[0]: A(pouch('mag',h[0],f*1+(x*a*1.2),(.078,.034,.145),C['pouch'],C['web'],u))
-    h=bf.ray_cast(*front(.055,.045),.6); A(pouch('admin',h[0],f,(.118,.022,.075),C['vest'],C['web'],u,.28))
+    if apex:   # six shotgun shells in loops on the chest
+        h=bf.ray_cast(*front(.052,.045),.6); A(panel('shellband',bf,front,(-.005,.118),(.014,.060),8,4,.001,.006,C['web'],.0015,None,0))
+        for i in range(6):
+            q=bf.ray_cast(*front(.006+.0205*i,.04),.6)[0]
+            if q: q=q+f*.018; A(cyl('shell',q-u*.022,q+u*.030,.0092,C['shell'],14,bevel=.0015)); A(cyl('brass',q-u*.034,q-u*.020,.0098,C['brass'],14,bevel=.001))
+    h=bf.ray_cast(*front(.055,.045),.6); apex or A(pouch('admin',h[0],f,(.118,.022,.075),C['vest'],C['web'],u,.28))
     h=bf.ray_cast(*front(-.075,.055),.6); A(box('patch',(0,0,0),(.07,.004,.045),C['cloth'],.002,2)); O[-1].matrix_world=Matrix.Translation(h[0]+f*.003)@Matrix((x,f,u)).transposed().to_4x4()
     # radio on his left side with an antenna, tourniquet, pack on the back
     d=(x*.86+f*.5).normalized(); h=bj.ray_cast(ch-u*.09+d*.45,-d,.6)[0]; A(pouch('radio',h+d*.012,d,(.062,.034,.125),C['vest'],C['web'],u,.2)); c=h+d*.032
@@ -193,10 +198,10 @@ def gear(O,p,C,ja,tr,rest,eye,H):
         fr=lambda q,b,k=k,fw=fw,sd=sd,a=a:(k+a*b+(fw*math.cos(q)+sd*math.sin(q))*.105,-(fw*math.cos(q)+sd*math.sin(q)))
         A(panel('kneesoft',bt,fr,(-1.05,1.05),(-.085,.095),10,10,.004,.014,C['web'],.005,None,5,far=.1)); A(panel('kneecap',bt,fr,(-.72,.72),(-.06,.075),10,10,.018,.010,C['plastic'],.006,lambda q,b:q*(1-.45*(abs(b-.005)/.075)**3),5,far=.1))
         for b in(-.066,.072): A(panel('kneestrap',bt,fr,(0,math.tau),(b-.012,b+.012),26,1,.009,.0045,C['web'],.001,None,3,far=.1))
-    helmet(O,C,eye,H)
+    helmet(O,C,eye,H,apex)
 def slabbed(n,pts,w,m,M):
     o=apply(slab(n,pts,w,m,.006,3,map=lambda f,u:(f,u))); o.data.transform(M@Matrix.Rotation(math.radians(90),4,'Z')); return o
-def helmet(O,C,eye,H):
+def helmet(O,C,eye,H,apex=False):
     """High-cut helmet, goggles and headset, built on the unposed head and then moved with it."""
     got=[]; A=got.append; c=Vector((0,eye.y+.098,eye.z+.030)); r=Vector((.095,.118,.122))
     bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=56,v_segments=36,radius=1)
@@ -225,7 +230,7 @@ def helmet(O,C,eye,H):
     A(panel('velcro',bv,lambda a,b:(c+Vector((a*.4,b*.4,.35)),Vector((0,0,-1))),(-.10,.10),(-.06,.16),6,6,.001,.002,C['web'],.0008,None,0))
     b=c+Vector((0,.145,.045)); A(box('battery',b,(.075,.028,.045),C['vest'],.006,3))
     # wraparound glasses
-    for name,x0,x1,z0,z1,th,mm in(('lens',-1.12,1.12,-.027,.022,.0022,'lens'),('browbar',-1.14,1.14,.018,.0265,.005,'plastic')):
+    for name,x0,x1,z0,z1,th,mm in () if apex else (('lens',-1.12,1.12,-.027,.022,.0022,'lens'),('browbar',-1.14,1.14,.018,.0265,.005,'plastic')):
         bm=bmesh.new(); g=[]
         for j in range(3):
             row=[]
@@ -236,7 +241,7 @@ def helmet(O,C,eye,H):
         for j in range(2):
             for i in range(28): bm.faces.new((g[j][i],g[j][i+1],g[j+1][i+1],g[j+1][i]))
         o=link(name,bm,C[mm]); mod(o,'SOLIDIFY',thickness=th,offset=0); A(apply(o))
-    for s in(-1,1): A(box('temple',(s*.0735,eye.y+.062,eye.z+.018),(.003,.075,.010),C['plastic'],.001,2))
+    for s in() if apex else (-1,1): A(box('temple',(s*.0735,eye.y+.062,eye.z+.018),(.003,.075,.010),C['plastic'],.001,2))
     for o in got:
         o=apply(o); o.data.transform(H); O.append(o)
 def boots(O,p,C,vs,faces,fuv,uvs,W,rest):
