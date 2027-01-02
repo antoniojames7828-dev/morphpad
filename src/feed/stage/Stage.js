@@ -49,6 +49,8 @@ export class Stage {
     const ticket = Symbol(kind);
     this.ticket = ticket;
     if (this.canvas.parentElement === parent && this.current) {
+      // Asked again while the first picture was still coming: show it now.
+      this.canvas.classList.add('is-live');
       this.hold(false);
       return;
     }
