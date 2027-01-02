@@ -97,6 +97,7 @@ export class InboxScreen {
       const [latest] = items;
       const from = latest?.person ? `${personById(latest.person).name} ` : '';
       const row = this.row({ title: section.title, text: latest ? from + latest.text : 'Nothing new', when: latest?.when, unread: inbox.unreadIn(section) });
+      row.classList.add('is-notification');
       const mark = make('span', 'row-icon');
       mark.innerHTML = INBOX_ICONS[section.icon];
       mark.style.background = section.color;

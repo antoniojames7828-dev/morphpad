@@ -1,12 +1,13 @@
 export const CAR_TEST = {
   id: 'car-test',
   name: 'Car test',
-  version: '1.1.0',
+  version: '1.2.0',
   orientation: 'landscape',
   maxPlayers: 10,
   controls: 'car',
   samplePlayers: true,
-  description: 'Drive, drift and boost around a neon circuit',
+  controlTest: true,
+  description: 'Try the car buttons on a neon circuit',
   cover: `<svg viewBox="0 0 320 150" aria-hidden="true"><defs><linearGradient id="car-sky" x2="0" y2="1"><stop stop-color="#121a3a"/><stop offset="1" stop-color="#3b3f86"/></linearGradient></defs>
     <rect width="320" height="150" fill="url(#car-sky)"/><path d="M0 92V40h34v-14h30v40h26V30h38v62zM320 92V34h-30V18h-34v42h-28V44h-30v48z" fill="#0d1226"/>
     <g fill="#e8b878" opacity=".7"><path d="M8 48h5v5H8zM20 60h5v5h-5zM42 36h5v5h-5zM96 42h5v5h-5zM110 56h5v5h-5zM262 28h5v5h-5zM300 46h5v5h-5zM206 54h5v5h-5z"/></g>

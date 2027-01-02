@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { Weapon, MODE_LABELS } from './Weapon.js';
 import { Checklist, shooterTogether } from '../../engine/Checklist.js';
 import { disposeScene } from '../../engine/dispose.js';
+import { AutoFire } from '../../engine/AutoFire.js';
+import { HitSound } from '../../engine/HitSound.js';
+import { timeFrames, warmUp } from '../../engine/quality.js';
 import { pushOut, groundUnder } from './physics.js';
 import { BOXES } from './map.js';
 import { buildRuin } from './ruin.js';
@@ -27,7 +30,7 @@ const RADIANS_PER_PIXEL = 0.0052;
 const ease = (rate, seconds) => 1 - Math.exp(-rate * seconds);
 
 class ControllerTest {
-  constructor({ canvas, overlay, haptics, settings }) {
+  constructor({ canvas, overlay, haptics, settings, simple = false }) {
     this.haptics = haptics;
     this.settings = settings;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -39,7 +42,7 @@ class ControllerTest {
     this.camera = new THREE.PerspectiveCamera(HIP_FOV, 2, 0.03, 220);
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
-    this.world = buildRuin(this.renderer, this.scene);
+    this.world = buildRuin(this.renderer, this.scene, { light: simple });
     // Nothing that casts a shadow moves, so the shadows are drawn only once.
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.needsUpdate = true;
@@ -73,7 +76,10 @@ class ControllerTest {
     this.ray = new THREE.Raycaster();
     this.buildPools();
     this.slowSeconds = 0;
-    this.simple = false;
+    this.simple = simple;
+    this.autoFire = new AutoFire();
+    this.discs = this.targets.map((target) => target.disc);
+    this.hitSound = new HitSound();
     this.checklist = new Checklist({ checks: CHECKS, label: 'Move, look and fire together', together: shooterTogether() });
     overlay.append(this.checklist.element);
   }
@@ -106,6 +112,24 @@ class ControllerTest {
     this.camera.updateProjectionMatrix();
   }
 
+  /** Everything is drawn once before play, so nothing has to be prepared during it. */
+  async prepare() {
+    this.placeCamera(0, { held: new Set() });
+    const finish = await warmUp(this.renderer, this.scene, this.camera);
+    finish();
+  }
+
+  /** Milliseconds a frame takes at the current size. */
+  measure() {
+    return timeFrames(this.renderer, () => this.renderer.render(this.scene, this.camera));
+  }
+
+  simplify() {
+    if (this.simple) return;
+    this.simple = true;
+    this.world.simplify();
+  }
+
   frame(seconds, input, performanceNow) {
     const check = this.checklist;
     this.look(input);
@@ -120,6 +144,7 @@ class ControllerTest {
     check.update(seconds, input, { ...performanceNow, simple: this.simple });
     this.watchSpeed(performanceNow);
     this.renderer.render(this.scene, this.camera);
+    if (hit || blastHit) this.hitSound.play();
     return this.hud(hit || blastHit, performanceNow);
   }
 
@@ -127,9 +152,7 @@ class ControllerTest {
   watchSpeed({ fps, scale, elapsed }) {
     if (this.simple) return;
     this.slowSeconds = scale <= 0.66 && fps < 45 ? this.slowSeconds + elapsed : 0;
-    if (this.slowSeconds < 3) return;
-    this.simple = true;
-    this.world.simplify();
+    if (this.slowSeconds >= 3) this.simplify();
   }
 
   look(input) {
@@ -210,7 +233,8 @@ class ControllerTest {
     if (input.held.has('aim')) check.mark('aim');
     this.swapTime = Math.max(0, this.swapTime - seconds);
     if (this.swapTime > 0) return false;
-    const shots = this.weapon.update(seconds, { held: input.held.has('fire'), pressed: input.pressed.has('fire') });
+    const auto = this.autoFire.update(seconds, { on: this.settings.autoFire && !this.running, onTarget: this.settings.autoFire && this.onTarget() });
+    const shots = this.weapon.update(seconds, { held: auto || input.held.has('fire'), pressed: auto || input.pressed.has('fire') });
     // The test range never runs dry.
     if (this.weapon.reserve === 0) this.weapon.reserve = this.weapon.magazine * 6;
     let hit = false;
@@ -222,11 +246,25 @@ class ControllerTest {
     return hit;
   }
 
-  shoot() {
-    // Aim from exactly where the player is now, not where the last frame was drawn.
+  /** Aim from exactly where the player is now, not where the last frame was drawn. */
+  aimCamera() {
     this.camera.position.set(this.position.x, this.position.y + this.eye, this.position.z);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
     this.camera.updateMatrixWorld();
+  }
+
+  /** Whether a standing target is under the crosshair, with nothing in front of it. */
+  onTarget() {
+    this.aimCamera();
+    this.ray.setFromCamera({ x: 0, y: 0 }, this.camera);
+    // The few targets first: most of the time that settles it.
+    if (this.ray.intersectObjects(this.discs, false).length === 0) return false;
+    const [found] = this.ray.intersectObjects(this.solid, false);
+    return this.targets.some((target) => target.disc === found.object && target.down === 0);
+  }
+
+  shoot() {
+    this.aimCamera();
     const spread = 0.006 + (1 - this.aim) * 0.012;
     this.ray.setFromCamera({ x: (Math.random() - 0.5) * spread * 2, y: (Math.random() - 0.5) * spread * 2 }, this.camera);
     const [found] = this.ray.intersectObjects(this.solid, false);
@@ -414,6 +452,7 @@ class ControllerTest {
   }
 
   destroy() {
+    this.hitSound.destroy();
     this.checklist.element.remove();
     disposeScene(this.scene);
     this.world.sky.environment.dispose();

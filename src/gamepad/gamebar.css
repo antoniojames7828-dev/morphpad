@@ -46,3 +46,4 @@ button.bar-pill::after { content: ""; position: absolute; inset: -9px -3px; }
 .bar-friend:disabled small { color: #8ff5c0; }
 
 @media (max-width: 700px) { .bar-signal, .bar-count, .bar-voice span { display: none; } }
+@media (max-width: 800px) { .bar-count { display: none; } }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Checklist, carTogether } from '../../engine/Checklist.js';
+import { timeFrames, warmUp } from '../../engine/quality.js';
 import { Street, ROAD } from './street.js';
 import { CarBody } from './CarBody.js';
 import { Horn } from './horn.js';
@@ -79,6 +80,18 @@ class CarTest extends Street {
     this.renderer.setPixelRatio(pixelRatio);
     this.renderer.setSize(width, height, false);
     super.resize(width / height);
+  }
+
+  async prepare() {
+    this.placeCar(0, { held: new Set() });
+    this.placeCamera(0, { turn: { x: 0 }, held: new Set() });
+    this.fresh = true;
+    const finish = await warmUp(this.renderer, this.scene, this.camera);
+    finish();
+  }
+
+  measure() {
+    return timeFrames(this.renderer, () => this.renderer.render(this.scene, this.camera));
   }
 
   /** Closest road sample, looking only near the last one. */

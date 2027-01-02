@@ -1,6 +1,7 @@
 import { controllerFor } from '../gamepad/index.js';
 import { SampleSession, SoloSession } from '../social/SampleSession.js';
 import { DynamicResolution } from './DynamicResolution.js';
+import { pickQuality, rememberQuality, savedQuality } from './quality.js';
 import { enterGameScreen, leaveGameScreen } from '../app/gameScreen.js';
 import { vibrate } from '../app/haptics.js';
 import { settings } from '../app/settings.js';
@@ -32,6 +33,7 @@ export class GameRunner {
       return;
     }
     await enterGameScreen(this.manifest.orientation);
+    const saved = savedQuality(this.manifest);
     try {
       const { create } = await this.manifest.load();
       if (this.closed) return;
@@ -45,9 +47,16 @@ export class GameRunner {
         overlay: this.pad.element,
         haptics: vibrate,
         settings,
+        simple: saved?.simple ?? false,
       });
+      if (!this.closed) {
+        this.resolution = new DynamicResolution({ scale: saved?.scale });
+        this.resize();
+        await this.prepare(saved);
+      }
     } catch (error) {
       console.error(error);
+      this.game?.destroy();
       this.pad?.destroy();
       this.fail();
       return;
@@ -60,7 +69,6 @@ export class GameRunner {
     this.buildPauseMenu();
     this.element.insertAdjacentHTML('beforeend', '<div class="game-turn">Turn your phone sideways to play</div>');
     this.element.classList.add(`wants-${this.manifest.orientation}`);
-    this.resolution = new DynamicResolution();
     this.abort = new AbortController();
     const { signal } = this.abort;
     this.observer = new ResizeObserver(() => this.resize());
@@ -70,6 +78,30 @@ export class GameRunner {
     this.clock = 0;
     this.resize();
     this.run();
+  }
+
+  /**
+   * Gets every surface ready and, the first time, measures the phone. So play
+   * starts at the quality this phone can hold instead of finding it while playing.
+   */
+  async prepare(saved) {
+    const { game, resolution } = this;
+    await game.prepare?.();
+    if (saved || !game.measure || this.closed) return;
+    let quality = pickQuality(game.measure());
+    if (quality.simple && game.simplify) {
+      game.simplify();
+      await game.prepare?.();
+      if (this.closed) return;
+      quality = pickQuality(game.measure());
+    }
+    resolution.scale = quality.scale;
+    this.resize();
+  }
+
+  /** After a few seconds of play, keeps what worked for next time. */
+  rememberSpeed() {
+    if (this.clock > 8) rememberQuality(this.manifest, { scale: this.resolution.scale, simple: this.game.simple === true });
   }
 
   fail(text = 'The 3D picture could not start. Update "Android System WebView" in the Play Store, then try again.') {
@@ -141,6 +173,7 @@ export class GameRunner {
     this.paused = true;
     this.stopLoop();
     this.game.pause?.();
+    this.rememberSpeed();
     this.pad.releaseAll();
     this.pad.bar.close();
     this.menu.hidden = false;
@@ -179,10 +212,12 @@ export class GameRunner {
     if (this.closed) return;
     this.closed = true;
     this.stopLoop();
+    if (this.menu && !this.paused) this.rememberSpeed();
     this.abort?.abort();
     this.observer?.disconnect();
     this.padHelp?.stop();
-    this.game?.destroy();
+    // While it is still loading, start() cleans the game up when it gets there.
+    if (this.menu) this.game?.destroy();
     this.pad?.destroy();
     this.element.remove();
     leaveGameScreen();

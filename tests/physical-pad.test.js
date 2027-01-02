@@ -88,7 +88,7 @@ describe('same actions as the touch buttons', () => {
 
   it('in the car', () => {
     const pad = wake();
-    for (const [key, action] of Object.entries({ rb: 'gas', rt: 'gas', lb: 'brake', lt: 'brake', a: 'boost', b: 'drift', x: 'horn', y: 'camera' })) {
+    for (const [key, action] of Object.entries({ a: 'gas', rt: 'gas', lb: 'brake', lt: 'brake', rb: 'boost', b: 'drift', x: 'horn', y: 'camera' })) {
       press(pad, key);
       expect([...physical.takeFrame('car').held], key).toEqual([action]);
       press(pad, key, 0);

@@ -152,7 +152,7 @@ await tap('.bar-join');
 await wait(500);
 await tap('.bar-answer.is-yes');
 await until('the host let them in', "document.querySelectorAll('.player').length === 10", 30);
-const gas = await middle('[data-key=rb]');
+const gas = await middle('[data-key=a]');
 await finger('touchStart', ...gas);
 await until('the car drives', "Number(document.querySelector('.car-speed b').textContent) > 30", 120);
 execSync('adb exec-out screencap -p > shots/7-car.png');

@@ -15,7 +15,7 @@ export class Gamepad extends TouchPad {
 
     this.compass = new Compass();
     this.objective = el('gp-objective');
-    this.crosshair = el('gp-crosshair', '<i></i><i></i><i></i><i></i>');
+    this.crosshair = el('gp-crosshair', '<i></i><i></i><i></i><i></i><svg class="gp-hit" viewBox="-20 -20 40 40" aria-hidden="true"><path d="M7 7l9 9M-7 7l-9 9M7-7l9-9M-7-7l-9-9"/></svg>');
     this.vitals = el('gp-vitals', `
       <div class="gp-ammo"><div><b></b><span></span></div><small></small></div>
       <div class="gp-bars"><div>${ICONS.bullets}<i class="gp-bar gp-bar-ammo"><u></u></i></div>

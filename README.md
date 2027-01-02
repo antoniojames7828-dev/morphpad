@@ -2,7 +2,7 @@
 
 An Android gaming app that feels like a live-video feed. People watch others play, join them in co-op, and play alone. The full plan is in [CLAUDE.md](CLAUDE.md).
 
-**Now:** step 3 of the build order. Home is a feed of full-screen rooms to swipe, Inbox holds notifications and private chats, and the Games tab has a Controller test and a Car test. All people, rooms and chats are samples labelled "Preview": there is no server yet, so nothing is sent, and follows and chats stay on the phone.
+**Now:** the first fixes of the current build order are in; putting the server online is next. Home is a feed of full-screen rooms to swipe, Inbox holds notifications and private chats, and the Games tab has two control tests. All people, rooms and chats are samples labelled "Preview": nothing is sent yet, and follows and chats stay on the phone.
 
 ## Get the app on a phone
 
@@ -11,6 +11,17 @@ An Android gaming app that feels like a live-video feed. People watch others pla
 3. Open the zip in the Files app, tap `morphpad-debug.apk`, and allow the install when Android asks.
 
 Every push builds a new APK. Nothing needs to be installed on a computer.
+
+## The signing key
+
+Android only updates an app when the new version is signed with the same key. MorphPad's key is made once and kept in a GitHub secret, never in this public repository.
+
+1. In a Codespace, run `bash scripts/make-signing-key.sh`. It writes `morphpad-signing-key.txt`, which git ignores.
+2. Download that file as a private backup.
+3. Save its whole line as the repository secret `MORPHPAD_SIGNING_KEY` (**Settings**, **Secrets and variables**, **Actions**).
+4. Delete the file from the Codespace.
+
+The next build uses it. Without the secret, builds use a temporary test key. Changing the key means uninstalling the old app once.
 
 ## Where things are
 

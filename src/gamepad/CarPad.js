@@ -8,7 +8,7 @@ const TILT_WAIT_SECONDS = 2;
 /** Steering reaches full lock before the stick reaches its edge. */
 const FULL_LOCK = 0.85;
 
-/** The controller in car games: left stick or tilt steers, RB is gas, LB brakes. */
+/** The controller in car games: left stick or tilt steers, A is gas, RB boosts, LB brakes. */
 export class CarPad extends TouchPad {
   constructor({ settings, ...options }) {
     super({ ...options, scheme: 'car', mapRange: 62, slides: { gas: ['drift', 'boost'] } });

@@ -71,6 +71,8 @@ button { cursor: pointer; }
 .game-list { display: grid; gap: 16px; }
 .game-card { padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: var(--raised); color: inherit; text-align: left; }
 .game-card svg { display: block; width: 100%; }
+/* These only try the buttons; the real games come later. */
+.test-chip { justify-self: start; margin-bottom: 4px; padding: 2px 9px; border-radius: 6px; background: #ffb454; color: #2b1a00 !important; font-size: 12.5px; font-weight: 700; }
 .game-card-text { display: grid; gap: 2px; padding: 14px 16px 16px; }
 .game-card strong { font-size: 18px; }
 .game-card-text span { color: var(--soft); }
@@ -84,6 +86,8 @@ button { cursor: pointer; }
 .setting input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--cyan); }
 
 .settings-heading { margin: 0; padding: 14px 0 4px; color: var(--soft); font-size: 14px; font-weight: 600; }
+/* A setting that does nothing right now. */
+.setting.is-off { opacity: .42; }
 .setting + .settings-heading { border-top: 1px solid var(--line); }
 .setting .choice { flex: none; display: flex; padding: 3px; border-radius: 11px; background: var(--ink); }
 .choice label { position: relative; display: grid; }
@@ -134,9 +138,11 @@ button { cursor: pointer; }
 /* ---- Bluetooth and USB gamepads */
 .pad-focus { outline: 3px solid #27e5ff !important; outline-offset: 2px; border-radius: 12px; }
 .pad-note { margin: 0; padding: 12px 0; color: var(--soft); font-size: 14.5px; }
+.pad-name.is-off { color: var(--text) !important; }
 .pad-name { margin: 0; padding: 12px 0 0; color: #6ee7b7; font-weight: 600; }
 .pad-jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 16px; margin: 6px 0 12px; font-size: 13.5px; }
 .pad-jobs div { display: flex; justify-content: space-between; gap: 8px; }
 .pad-jobs dt { color: var(--soft); }
 .pad-jobs dd { margin: 0; }
 .pause-pad { border-top: 1px solid var(--line); }
+.test-note { margin: -4px 0 14px; }

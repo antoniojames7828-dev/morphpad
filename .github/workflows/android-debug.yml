@@ -15,6 +15,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      SIGNING_KEY: ${{ secrets.MORPHPAD_SIGNING_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,8 +28,13 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      # The same test key each time, so a new APK installs over the old one.
+      # The permanent key, once the owner has saved it (see README.md).
+      - name: Use the permanent signing key
+        if: env.SIGNING_KEY != ''
+        run: bash scripts/unpack-signing-key.sh
+      # Until then a temporary test key, so a new APK installs over the old one.
       - uses: actions/cache@v4
+        if: env.SIGNING_KEY == ''
         with:
           path: ~/.android/debug.keystore
           key: debug-keystore-v1
@@ -49,6 +56,24 @@ jobs:
           unzip -l "$apk" | grep -q 'assets/public/assets/game-'
           cp "$apk" morphpad-debug.apk
           ls -lh morphpad-debug.apk
+          {
+            if [ -n "$SIGNING_KEY" ]; then echo '### Signed with the permanent MorphPad key'; else echo '### Signed with the temporary test key'; fi
+            echo 'These fingerprints are public. Google asks for the SHA-1 one.'
+            "$tools/apksigner" verify --print-certs "$apk" | grep -E 'SHA-(1|256) digest' | sed 's/^/- /'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      # Proves the whole route with a throwaway key until the real one is there.
+      - name: Try the signing route
+        if: env.SIGNING_KEY == ''
+        run: |
+          bash scripts/make-signing-key.sh "$RUNNER_TEMP/throwaway.txt"
+          export GITHUB_ENV="$RUNNER_TEMP/throwaway.env"
+          SIGNING_KEY=$(cat "$RUNNER_TEMP/throwaway.txt") bash scripts/unpack-signing-key.sh
+          set -a; . "$RUNNER_TEMP/throwaway.env"; set +a
+          (cd android && ./gradlew assembleDebug --no-daemon -q -PversionCode=${{ github.run_number }})
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee certs.txt
+          grep -q 'CN=MorphPad' certs.txt
+          rm -f "$RUNNER_TEMP"/throwaway.* "$RUNNER_TEMP/morphpad.p12"
       - uses: actions/upload-artifact@v4
         with:
           name: morphpad-debug-apk

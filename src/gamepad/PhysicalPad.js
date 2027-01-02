@@ -4,7 +4,7 @@ import { SCHEMES } from './layout.js';
 
 /** The order of buttons in the browser's "standard" gamepad. */
 const KEYS = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'view', 'start', 'ls', 'rs', 'up', 'down', 'left', 'right'];
-/** The triggers do the same as the shoulder buttons, so either feels natural. */
+/** The triggers do the same as the shoulder buttons, unless a scheme gives them a job. */
 const SAME_AS = { lt: 'lb', rt: 'rb' };
 /** Pause and join requests: never part of a game's own input. */
 const SYSTEM = new Set(['start', 'view']);
@@ -142,7 +142,7 @@ export class PhysicalPad extends EventTarget {
   takeFrame(scheme, seconds = 0) {
     this.sample();
     const words = SCHEMES[scheme];
-    const action = (key) => words[SAME_AS[key] ?? key]?.[0];
+    const action = (key) => (words[key] ?? words[SAME_AS[key]])?.[0];
     const amount = {};
     for (const key in this.state.amount) {
       const name = action(key);

@@ -132,8 +132,10 @@
 .gp-crosshair i:nth-child(4) { transform: translateY(10px) rotate(90deg); }
 /* The weapon's own sight takes over, except to confirm a hit. */
 .gp-crosshair.is-aiming i { opacity: 0; }
-.gp-crosshair.is-hit i { animation: gp-hit .22s; }
-@keyframes gp-hit { from { background: #ff4b3e; height: 4px; opacity: 1; } }
+/* Four short strokes around the middle say that a shot landed. */
+.gp-hit { position: absolute; width: 44px; height: 44px; margin: -22px; opacity: 0; fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1.5px #000); }
+.gp-crosshair.is-hit .gp-hit { animation: gp-hit .38s ease-out; }
+@keyframes gp-hit { 0% { opacity: 1; stroke: #ff4b3e; transform: scale(1.35); } 35% { opacity: 1; stroke: #fff; transform: scale(1); } 100% { opacity: 0; transform: scale(.92); } }
 
 .gp-vitals {
   position: absolute;
@@ -205,4 +207,4 @@
 .car-lap small { display: block; font-size: max(10.5px, calc(var(--u) * 2.8)); font-weight: 600; color: #d6d9d9; }
 
 @media (max-width: 700px) { .gp-compass { width: calc(var(--u) * 32); margin-left: calc(var(--u) * -16); } }
-@media (prefers-reduced-motion: reduce) { .gp-crosshair.is-hit i { animation-duration: .01s; } }
+@media (prefers-reduced-motion: reduce) { .gp-crosshair.is-hit .gp-hit { animation-timing-function: step-end; } }

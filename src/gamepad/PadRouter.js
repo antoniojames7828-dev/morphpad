@@ -84,7 +84,7 @@ export class PadRouter {
     for (const control of holds) if (!this.isHeld(control)) this.pressed.add(control);
     finger.holds = holds;
     for (const control of before) if (!this.isHeld(control)) this.released.add(control);
-    return Boolean(added);
+    return added ? 'added' : 'removed';
   }
 
   up(id) {

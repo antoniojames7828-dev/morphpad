@@ -14,7 +14,7 @@ android {
         applicationId "com.morphpad.gaminghub"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode((project.findProperty('versionCode') ?: '1').toInteger())
-        versionName "0.5.0"
+        versionName "0.6.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +22,26 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // The permanent key comes from a GitHub secret, never from the repository.
+    // Without it, a debug build uses Android's own test key and a release stays unsigned.
+    def keyFile = System.getenv('MORPHPAD_KEYSTORE')
+    if (keyFile) {
+        signingConfigs {
+            morphpad {
+                storeFile file(keyFile)
+                storeType 'PKCS12'
+                storePassword System.getenv('MORPHPAD_KEYSTORE_PASSWORD')
+                keyAlias 'morphpad'
+                keyPassword System.getenv('MORPHPAD_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
+        debug {
+            if (keyFile) signingConfig signingConfigs.morphpad
+        }
         release {
+            if (keyFile) signingConfig signingConfigs.morphpad
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

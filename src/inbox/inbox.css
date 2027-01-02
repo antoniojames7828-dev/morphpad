@@ -22,6 +22,8 @@ button.inbox-row:active { background: var(--raised); }
 .row-words { flex: 1; min-width: 0; display: grid; gap: 1px; line-height: 1.35; }
 .row-words b { font-weight: 600; }
 .row-text { overflow: hidden; color: var(--soft); font-size: 14.5px; text-overflow: ellipsis; white-space: nowrap; }
+/* Notification previews get two lines before they are cut off. */
+.is-notification .row-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
 .is-unread .row-text { color: var(--text); }
 .inbox-row small { color: var(--soft); font-size: 13px; }
 .count { min-width: 21px; height: 21px; padding: 0 6px; border-radius: 11px; background: #ff3b5c; color: #fff; font-size: 12.5px; font-weight: 700; line-height: 21px; text-align: center; font-variant-numeric: tabular-nums; }

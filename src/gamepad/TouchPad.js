@@ -109,10 +109,9 @@ export class TouchPad {
 
     root.addEventListener('pointermove', (event) => {
       // Fast phones bundle several movements into one event; the last is enough.
-      if (this.router.move(event.pointerId, event.clientX, event.clientY)) {
-        this.haptics('tap');
-        this.paintTouches();
-      }
+      const slid = this.router.move(event.pointerId, event.clientX, event.clientY);
+      if (slid === 'added') this.haptics('tap');
+      if (slid) this.paintTouches();
     }, options);
 
     for (const type of ['pointerup', 'pointercancel']) {

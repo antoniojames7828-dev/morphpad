@@ -8,7 +8,8 @@ const tick = (name, label) => `
   <label class="setting"><span>${label}</span><input type="checkbox" name="${name}" /></label>`;
 const heading = (text) => `<h3 class="settings-heading">${text}</h3>`;
 
-const SHOOTER = slider('lookSpeed', 'Look speed', 0.3, 2.5) + tick('invertLook', 'Flip up and down when looking');
+const SHOOTER = slider('lookSpeed', 'Look speed', 0.3, 2.5) + tick('invertLook', 'Flip up and down when looking')
+  + tick('autoFire', 'Auto-fire when aimed at a target');
 const CAR = `
   <div class="setting" role="radiogroup" aria-label="Steering"><span>Steering</span>
     <span class="choice"><label><input type="radio" name="steering" value="stick" /><b>Stick</b></label>
@@ -30,6 +31,14 @@ export function settingsForm(controls) {
   form.innerHTML = parts[controls]
     ?? `${heading('Shooters')}${SHOOTER}${heading('Car games')}${CAR}${heading('All games')}${SHARED}`;
   count += 1;
+  // Only counts while the phone steers, so it is dimmed for the stick.
+  const tilt = form.querySelector('[name=tiltSpeed]');
+  const dimTilt = () => {
+    if (!tilt) return;
+    tilt.disabled = settings.steering !== 'tilt';
+    tilt.closest('.setting').classList.toggle('is-off', tilt.disabled);
+  };
+  dimTilt();
   for (const range of form.querySelectorAll('input[type=range]')) {
     const output = range.parentElement.querySelector('output');
     const show = () => { output.textContent = `${Number(range.value).toFixed(1)}×`; };
@@ -45,7 +54,7 @@ export function settingsForm(controls) {
     const { name } = choice;
     choice.name = `${name}-${count}`;
     choice.checked = settings[name] === choice.value;
-    choice.addEventListener('change', () => { changeSetting(name, choice.value); vibrate('tap'); });
+    choice.addEventListener('change', () => { changeSetting(name, choice.value); dimTilt(); vibrate('tap'); });
   }
   return form;
 }

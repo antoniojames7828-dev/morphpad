@@ -13,6 +13,7 @@ For now a game is a folder in `src/games/` and is built into the app. A later st
 | `orientation` | `landscape` or `portrait` |
 | `maxPlayers` | 1 for solo, 10 at most |
 | `controls` | `shooter` or `car`. The app shows that controller by itself |
+| `controlTest` | `true` only on the control tests: lists the game under *Control tests* |
 | `samplePlayers` | `true` only on test screens: shows ten made-up players |
 | `load` | `() => import('./game.js')`, so the game loads only when opened |
 
@@ -22,10 +23,11 @@ Then add it to the list in `src/games/index.js`.
 
 `game.js` exports `create(options)` and returns an object with three methods.
 
-`create({ canvas, overlay, haptics, settings })`
+`create({ canvas, overlay, haptics, settings, simple })`
 - `canvas`: draw here. `overlay`: for extra panels above the picture.
 - `haptics(kind)`: `tap`, `shot`, `hit` or `blast`.
-- `settings`: read `lookSpeed` and `invertLook` every frame.
+- `settings`: read `lookSpeed`, `invertLook` and `autoFire` every frame.
+- `simple`: `true` when this phone needed the simpler look last time, so build that straight away.
 
 `resize(width, height, pixelRatio)` is called at the start, when the screen changes, and when the app adjusts the 3D detail.
 
@@ -34,6 +36,11 @@ Then add it to the list in `src/games/index.js`.
 `destroy()` frees everything the game made.
 
 `pause()` is optional: stop any sound here.
+
+These are optional too, but a 3D game needs them to start at full speed (helpers are in `src/engine/quality.js`):
+- `prepare()`: draw everything once behind the loading text with `warmUp`.
+- `measure()`: how long a frame takes, with `timeFrames`. The app measures a phone once per game version and remembers what worked.
+- `simplify()` and the property `simple`: switch to simpler surfaces for slow phones.
 
 The app draws the controller, the top bar and the players (small photos, top left) in every game. A game does not draw them; keep the edges free of anything important. All controllers share one layout: what each button does in each kind of game is in `SCHEMES` in `src/gamepad/layout.js`.
 
@@ -69,6 +76,6 @@ Both controllers: `signal` (small green text in the top bar), `map`, `active` (b
 
 Car: `speed` (km/h), `gear` (`D` or `R`), `boost` (0 to 1), `wheel` (-1 to 1), `lap` and `lapNote` (text at the top). Its `map` has a `road`: `{width, points: [[x, z]]}`.
 
-Shooter: `health` (0 to 100), `ammo`, `magazine` (a full one), `reserve`, `ammoNote` (the small line, such as the calibre), `fireMode`, `aiming`, `hit`, `heading` (degrees from north), `objective` (`{bearing, text}`), `pings` (`[{bearing}]`), `map` (`{x, z, heading, walls, dots}`).
+Shooter: `health` (0 to 100), `ammo`, `magazine` (a full one), `reserve`, `ammoNote` (the small line, such as the calibre), `fireMode`, `aiming`, `hit` (shows the hit marker; play `HitSound` with it), `heading` (degrees from north), `objective` (`{bearing, text}`), `pings` (`[{bearing}]`), `map` (`{x, z, heading, walls, dots}`).
 
 `performance` is `{ fps, scale, elapsed }`; `elapsed` is the real time since the last frame, while `seconds` is never more than 0.05. If `scale` is at its lowest (0.65) and `fps` is still low, switch to simpler surfaces, as the controller test does.

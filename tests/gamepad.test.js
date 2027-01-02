@@ -173,7 +173,7 @@ describe('layout', () => {
   it('the buttons do what was asked for', () => {
     const jobs = (scheme) => Object.fromEntries(Object.entries(SCHEMES[scheme]).map(([key, job]) => [key, Array.isArray(job) ? job[0] : job]));
     expect(jobs('shooter')).toMatchObject({ rb: 'fire', lb: 'aim', a: 'jump', b: 'crouch', x: 'reload', y: 'swap' });
-    expect(jobs('car')).toMatchObject({ rb: 'gas', lb: 'brake', a: 'boost', b: 'drift', x: 'horn', y: 'camera' });
+    expect(jobs('car')).toMatchObject({ a: 'gas', lb: 'brake', rb: 'boost', b: 'drift', x: 'horn', y: 'camera' });
   });
 });
 

@@ -104,10 +104,16 @@ export class Shell {
   }
 
   games() {
-    this.screen.innerHTML = `<h1 class="title">Games</h1><div class="game-list">${GAMES.map((game) => `
+    const card = (game) => `
       <button class="game-card" data-play="${game.id}">${game.cover}
-        <span class="game-card-text"><strong>${game.name}</strong><span>${game.description}</span></span>
-      </button>`).join('')}</div>`;
+        <span class="game-card-text">${game.controlTest ? '<span class="test-chip">Control test</span>' : ''}<strong>${game.name}</strong><span>${game.description}</span></span>
+      </button>`;
+    const real = GAMES.filter((game) => !game.controlTest);
+    const tests = GAMES.filter((game) => game.controlTest);
+    this.screen.innerHTML = `<h1 class="title">Games</h1>
+      ${real.length ? `<div class="game-list">${real.map(card).join('')}</div>` : '<p class="note">The first games are still being made.</p>'}
+      <h2 class="subtitle">Control tests</h2><p class="note test-note">Not games: they are for trying the buttons.</p>
+      <div class="game-list">${tests.map(card).join('')}</div>`;
   }
 
   live() {

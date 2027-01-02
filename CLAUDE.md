@@ -35,10 +35,10 @@ Laid out like TikTok's inbox, with our own branding.
 - Only people who follow each other can message. The server must enforce this too, and stop it at once after an unfollow or a block.
 
 ## Social features
-- Accounts and profiles; follow and unfollow; follower counts.
+- Accounts and profiles: gamer tag, avatar, followers, following and a privacy setting; follow and unfollow. Minimum age 16.
 - Likes and live chat per room.
 - Share a room with the Android share sheet; the link opens that room.
-- Games with up to 10 players, with voice. Each game sets its own maximum. Voice goes through a relay.
+- Games with up to 10 players, with voice and a mic mute button. Each game sets its own maximum. Voice goes through a relay.
 - All counts are real. No fake viewers or demo streamers in the release build.
 
 ## Who can join, and solo play
@@ -70,16 +70,16 @@ One layout, as on the right phone in `docs/mockup.jpg`, see-through, with a smal
 | --- | --- | --- |
 | Left stick | Move; a full push runs | Steer (or tilt the phone, chosen in settings) |
 | Right stick | Look | Look around |
-| RB / LB | Fire / Aim | Gas / Brake, then reverse |
-| A / B | Jump / Crouch | Boost / Drift |
+| RB / LB | Fire / Aim | Boost / Brake, then reverse |
+| A / B | Jump / Crouch | Gas / Drift |
 | X / Y | Reload / Swap weapon | Horn / Camera |
 | D-pad | Stand, Kneel, Fire mode, Grenade | Reset, look behind, left and right |
 
-- Shooter: dragging off Fire or Aim, or swiping the free area, also looks around.
+- Shooter: dragging off Fire or Aim, or swiping the free area, also looks around. A hit shows a marker and plays a sound. Auto-fire is a setting, off by default.
 - Car: sliding from Gas onto Drift or Boost holds both.
 
 ### Bluetooth and USB gamepads
-- A gamepad connected to the phone plays every game with the same actions as the table above. LT and RT do the same as LB and RB; a trigger pulled halfway drives slower. Start pauses, View opens a request to join.
+- A gamepad connected to the phone plays every game with the same actions as the table above. LT and RT do the same as LB and RB, except that in a car RT is gas, like A; a trigger pulled halfway drives slower. Start pauses, View opens a request to join.
 - The touch buttons are hidden while it is connected and come back when it disconnects.
 - It also moves through the app: d-pad or stick moves, A chooses, B goes back, LB and RB change tab, the right stick changes room.
 - Games never read a gamepad themselves: `src/gamepad/PhysicalPad.js` gives them the same input as the touch controller.
@@ -105,7 +105,7 @@ As on the right phone: live status, who joined or wants to join, invite, voice a
 Later: Horde Survival Co-Op, Crowd Chaos Party.
 
 ## Later phase: TV mode
-The phone pairs with a TV or laptop by 4-digit code and acts as the controller (`/tv`, `/controller`), with tilt steering and haptics. A gamepad works too, on the phone or straight on the laptop.
+The phone pairs with a TV or laptop by 4-digit code or QR code and acts as the controller (`/tv`, `/controller`), with tilt steering and haptics. A gamepad works too, on the phone or straight on the laptop.
 
 Follow these two pictures. They replace any earlier TV design. They say "CloudPlay"; the name is **MorphPad**.
 - `docs/screens/tv-live-game.jpg`: the live game large on the left, with a panel on the right for the host, viewers, voice, `Join co-op squad`, chat, emoji reactions and the message box.
@@ -121,29 +121,45 @@ Follow these two pictures. They replace any earlier TV design. They say "CloudPl
 - Sign-in with Google, so there are no passwords to store.
 - Voice will go through a relay (Cloudflare Realtime), not phone to phone.
 - Bundle Three.js and Capacitor plugins inside the app.
+- Games start at full speed: everything is prepared while loading, and the quality a phone can hold is measured once and remembered.
 - 60 FPS target: dynamic resolution (0.65x to 1.0x below 55 FPS), `InstancedMesh`, object pooling, on-demand game loading.
 
 ## Google Play
-- Signed release `.aab` (plus a debug `.apk` for testing) built by GitHub Actions; keep the signing key in GitHub secrets; raise `versionCode` each release.
+- Signed release `.aab` (plus a debug `.apk` for testing) built by GitHub Actions; the signing key is permanent and lives only in the GitHub secret `MORPHPAD_SIGNING_KEY`; raise `versionCode` each release.
 - Target Android 16 (API level 36) or higher; JDK version as the installed Capacitor requires.
 - Before chatting or going live, users accept terms of use. Report and block for users, messages and rooms; chat filter; a way for me to act on reports.
-- In-app account deletion, privacy policy, age check at sign-up, and only the permissions the app uses (add the microphone ones to the manifest).
+- In-app account deletion, privacy policy, age check at sign-up (16 or over), and only the permissions the app uses (add the microphone ones to the manifest).
 - Released app needs a permanent `https` / `wss` server, not Codespaces.
 - No payments in the first version.
 
 ## Build order
-1. Android app shell and the gamepad, with a controller test screen. **Done.** Tested on my phone: controls work, about 49-63 FPS in light mode.
-2. The Home feed screen: full-screen live rooms to swipe, see-through floating chat, Follow, Like, Share and Request to join, with Following and For you at the top. **Written**, with sample rooms labelled "Preview".
-3. Inbox, Car test screen, up to 10 players on screen, and the design from `docs/mockup.jpg`: one controller for every game, the game's top bar and the Home live screen. **Written**, with sample data labelled "Preview".
-   - Added after it: Bluetooth and USB gamepads in every game and in the menus. **Written**; to be tested with a real gamepad.
-4. Server and accounts, so follows, likes, chat and the Inbox are real between phones. Ask me before anything that costs money.
-   - The server itself: **written and tested locally**, not online yet.
-   - Next: I connect my Cloudflare and Google accounts (steps in `server/README.md`), then the app gets sign-in and uses the server. Remove all sample data from the release build.
-5. Loading games from the cloud, proved with one tiny test game.
-6. ShatterCast solo, delivered that way.
-7. Going live and spectating, room links, then games with up to 10 players and voice, with host approval.
-8. Racing, using only the game interface and the car controller.
-9. Signed .aab and Play requirements.
-10. TV mode, following the two pictures in `docs/screens/`.
+Already built: the app shell, one controller for every game, the Home feed, Inbox, the two control tests, up to 10 players on screen, Bluetooth and USB gamepads, and the server code (tested, not online). Keep all of it.
+
+### Fix and add first
+**Written**, waiting for my test on the phone.
+1. Minimum age 16 (checked by the server at sign-up).
+2. Shooter: no slow first seconds.
+3. Shooter: hit marker and sound; an Auto-fire switch, off by default.
+4. Car: Gas on A, Boost on RB.
+5. Inbox: notification previews use 2 lines.
+6. Profile: "Tilt sensitivity" is dimmed unless "Tilt phone" is chosen; the connected controller's name is shown.
+7. Controller test and Car test are labelled as control tests.
+8. A permanent, private signing key. The build is ready for it; I still have to save the key in GitHub (see `README.md`).
+
+### Then, in this order
+1. Server online: Google sign-in, profiles (gamer tag, avatar, followers, following, privacy setting), follows, likes, chat, Inbox, report and block. Remove all sample data.
+2. Loading games from the cloud, proved with one tiny test game.
+3. ShatterCast shooter, single player.
+4. Going live, watching, room links, host approval, up to 10 players, voice chat and a mic mute button.
+5. Apex Drift racing.
+6. TV mode, following the two pictures in `docs/screens/`, with code or QR pairing.
+7. Last: prepare for Google Play.
+
+### Rules for every step
+- Keep every feature the app already has.
+- After each step: a new APK, what to test, what could not be tested, then wait for me.
+- Ask before anything costs money.
+- Guide me through account setup one screen at a time.
+- Never ask me to paste a password or a secret key in the chat.
 
 Test each step before the next. Report measured performance, and say what was not tested on a real phone. Finish with the Codespaces steps, how to install the APK, and a checklist of what I must do in Play Console.

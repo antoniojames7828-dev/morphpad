@@ -1,7 +1,7 @@
 import { physicalPad } from '../gamepad/PhysicalPad.js';
 import { PAD_BUTTONS, SCHEMES } from '../gamepad/layout.js';
 
-const NAMES = { lb: 'LB or LT', rb: 'RB or RT', a: 'A', b: 'B', x: 'X', y: 'Y', up: 'D-pad up', down: 'D-pad down', left: 'D-pad left', right: 'D-pad right' };
+const NAMES = { lb: 'LB or LT', rb: 'RB', rt: 'RT', a: 'A', b: 'B', x: 'X', y: 'Y', up: 'D-pad up', down: 'D-pad down', left: 'D-pad left', right: 'D-pad right' };
 
 const line = (className, text) => {
   const node = document.createElement('p');
@@ -17,16 +17,23 @@ const line = (className, text) => {
 export function padHelp(parent, scheme) {
   const draw = () => {
     if (!physicalPad.connected) {
-      parent.replaceChildren(line('pad-note', "Connect it with USB or in your phone's Bluetooth settings, then press any button on it."));
+      parent.replaceChildren(line('pad-name is-off', 'No controller connected'), line('pad-note', "Connect it with USB or in your phone's Bluetooth settings, then press any button on it."));
       return;
     }
-    parent.replaceChildren(line('pad-name', `${physicalPad.name} connected`));
+    parent.replaceChildren(line('pad-name', `Connected: ${physicalPad.name}`));
     if (!scheme) {
       parent.append(line('pad-note', 'D-pad moves, A chooses, B goes back, LB and RB change tab, and the right stick changes room.'));
       return;
     }
     const words = SCHEMES[scheme];
-    const jobs = [['Left stick', words.leftStick], ['Right stick', words.rightStick], ...PAD_BUTTONS.map(({ key }) => [NAMES[key], words[key][1]]), ['Start', 'Pause'], ['View', 'Join request']];
+    // Buttons that do the same thing share one line, such as RB and RT.
+    const buttons = new Map();
+    for (const key of [...PAD_BUTTONS.map((button) => button.key), 'rt']) {
+      const [action, word] = words[key] ?? words.rb;
+      const names = buttons.get(action)?.names ?? [];
+      buttons.set(action, { word, names: [...names, NAMES[key]] });
+    }
+    const jobs = [['Left stick', words.leftStick], ['Right stick', words.rightStick], ...[...buttons.values()].map(({ names, word }) => [names.join(' or '), word]), ['Start', 'Pause'], ['View', 'Join request']];
     const list = document.createElement('dl');
     list.className = 'pad-jobs';
     for (const [button, job] of jobs) {

@@ -26,7 +26,8 @@ export const PAD_BUTTONS = [
 
 /**
  * What each button does in each kind of game: the action a game receives, and
- * the small word shown on the button.
+ * the small word shown on the button. On a Bluetooth or USB gamepad the triggers
+ * LT and RT do the same as LB and RB, unless a scheme gives `lt` or `rt` a job.
  */
 export const SCHEMES = {
   shooter: {
@@ -45,8 +46,10 @@ export const SCHEMES = {
   },
   car: {
     lb: ['brake', 'Brake'],
-    rb: ['gas', 'Gas'],
-    a: ['boost', 'Boost'],
+    rb: ['boost', 'Boost'],
+    a: ['gas', 'Gas'],
+    // Kept on the trigger, where pulling it halfway drives slower.
+    rt: ['gas', 'Gas'],
     b: ['drift', 'Drift'],
     x: ['horn', 'Horn'],
     y: ['camera', 'Camera'],

@@ -1,4 +1,9 @@
 node_modules/
+# The signing key must never be in the repository.
+morphpad-signing-key*
+*.p12
+*.jks
+*.keystore
 dist/
 *.log
 .DS_Store
