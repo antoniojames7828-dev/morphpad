@@ -194,7 +194,7 @@ try {
   pad.stick(0, 0);
   pad.trigger('rt', 0);
   await pad.press('start');
-  await until('Start pauses', "document.querySelector('.pause:not([hidden])')?.textContent.includes('connected') ?? false", 60);
+  await until('Start pauses', "document.querySelector('.pause:not([hidden])')?.textContent.includes('Connected:') ?? false", 60);
   execSync('adb exec-out screencap -p > shots/9-controller-pause.png');
   await pad.press('b');
   await until('B goes back once, to the game', "document.querySelector('.pause').hidden", 60);
