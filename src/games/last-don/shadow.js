@@ -17,9 +17,6 @@ export function groundShadow(mesh, lights, lamp, holder) {
     stencilWriteMask: bit,
     stencilFunc: THREE.NotEqualStencilFunc,
     stencilZPass: THREE.ReplaceStencilOp,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
     defines: { LAMP: lamp },
     uniforms: { lampPlace: lights.lampPlace, lampShade: lights.lampShade, floorHeight: lights.floorHeight },
     vertexShader: `uniform vec3 lampPlace[2]; uniform float lampShade[2]; uniform float floorHeight; varying float dark;
